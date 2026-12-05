@@ -179,33 +179,6 @@ class Settings(Gio.Settings):
         self.set_boolean("show-pronunciation", state)
 
     @property
-    def ollama_preload_on_startup(self) -> bool:
-        """Return whether Dialect should warm the Ollama model in the background."""
-        return self.get_boolean("ollama-preload-on-startup")
-
-    @ollama_preload_on_startup.setter
-    def ollama_preload_on_startup(self, state: bool):
-        self.set_boolean("ollama-preload-on-startup", state)
-
-    @property
-    def ollama_keep_loaded(self) -> bool:
-        """Return whether the Ollama model should stay resident while Dialect is open."""
-        return self.get_boolean("ollama-keep-loaded")
-
-    @ollama_keep_loaded.setter
-    def ollama_keep_loaded(self, state: bool):
-        self.set_boolean("ollama-keep-loaded", state)
-
-    @property
-    def ollama_unload_on_exit(self) -> bool:
-        """Return whether Dialect should unload its Ollama model on exit."""
-        return self.get_boolean("ollama-unload-on-exit")
-
-    @ollama_unload_on_exit.setter
-    def ollama_unload_on_exit(self, state: bool):
-        self.set_boolean("ollama-unload-on-exit", state)
-
-    @property
     def src_auto(self) -> bool:
         return self.get_boolean("src-auto")
 

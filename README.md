@@ -1,14 +1,14 @@
 <img height="128" src="data/app.drey.Dialect.svg" align="left"/>
 
-# Dialect + Ollama
+# Dialect + Strata
 
-A fork of [Dialect](https://github.com/dialect-app/dialect), the GNOME translation app, with local English ↔ Ukrainian translation through [Ollama](https://ollama.com/). The original translation providers remain available.
+A fork of [Dialect](https://github.com/dialect-app/dialect), the GNOME translation app, with local English ↔ Ukrainian translation through [Strata](https://github.com/Niko1221/Strata). The original translation providers remain available.
 
 ![Dialect](preview.png?raw=true)
 
 ## Translation Providers
 
-- Local AI: **Ollama** — English ↔ Ukrainian with a locally installed model and a configurable endpoint.
+- Local AI: **Strata** — English ↔ Ukrainian translation through Strata's OpenAI-compatible API with a configurable endpoint and model.
 - Proprietary:
     - [Google Translate](https://translate.google.com/)
     - [DeepL](https://www.deepl.com/en/translator) - Requires a Free or Paid API key.
@@ -26,11 +26,11 @@ A fork of [Dialect](https://github.com/dialect-app/dialect), the GNOME translati
 - Text to speech
 - Clipboard buttons
 - Local file translation with supported text and document formats
-- Optional Ollama model preload, keep-alive, and unload on exit
+- Optional local Strata model preload check
 
 ## Installation
 
-The package links below install upstream Dialect and **do not include this fork's Ollama provider**. Build this fork from source to use Ollama.
+The package links below install upstream Dialect and **do not include this fork's Strata provider**. Build this fork from source to use Strata.
 
 ### Flathub
 
@@ -56,7 +56,7 @@ Dialect is available in Debian 12 and later:
 sudo apt-get install dialect
 ```
 
-## Build and install this fork from source
+## Building
 
 ### Requirements
 
@@ -72,43 +72,32 @@ sudo apt-get install dialect
 - Ninja `ninja`
 - gTTS `python-gtts`
 - Beautiful Soup `python-beautifulsoup4`
-- `blueprint-compiler`
-- `gettext`
-- `pkg-config`
 
-Install these dependencies with your distribution's package manager before running Meson. Package names vary by distribution; the names above are a guide. Meson checks the required GTK, libadwaita, PyGObject, and other library versions during setup. The Python dependencies are also listed in `requirements.txt`. If your distribution does not package gTTS or Beautiful Soup, install them into the Python environment used to run Dialect:
+If official packages are not available for any of the python dependencies, you can install them from pip:
 
 ```bash
-python3 -m pip install gtts beautifulsoup4
+pip install gtts
 ```
 
-### Build and install system-wide
+### Building from Git
 
 ```bash
-git clone https://github.com/0xra0/dialect.git
+git clone --recurse-submodules https://github.com/dialect-app/dialect.git
 cd dialect
-meson setup builddir --prefix=/usr/local
-meson compile -C builddir
-sudo meson install -C builddir
-dialect
+meson builddir --prefix=/usr/local
+sudo ninja -C builddir install
 ```
 
-If you already have this source directory, begin with `meson setup` inside it and skip the clone commands. A system install may replace an existing `/usr/local` Dialect installation. Run `dialect` from a terminal or launch it from the desktop application menu after installation.
-
-### Build and run without installing system-wide
-
-For development, install to a directory inside the build tree and use Meson's run target:
+For testing and development purposes, you may run a local build:
 
 ```bash
-git clone https://github.com/0xra0/dialect.git
+git clone --recurse-submodules https://github.com/dialect-app/dialect.git
 cd dialect
-meson setup builddir --prefix="$(pwd)/builddir/testdir"
-meson compile -C builddir
-meson install -C builddir
-meson compile -C builddir run
+meson builddir
+meson configure builddir -Dprefix=$(pwd)/builddir/testdir
+ninja -C builddir install
+ninja -C builddir run
 ```
-
-The local build needs the same runtime libraries and Python modules listed above. To rebuild after changes, run `meson compile -C builddir` again.
 
 ## Contributing
 
@@ -122,23 +111,18 @@ Dialect has already been translated into many languages (see the [translations r
 <img src="https://hosted.weblate.org/widgets/dialect/-/dialect/multi-auto.svg" alt="Translation status" />
 </a>
 
-## License
+## Strata local translation
 
-[GNU General Public License 3 or later](https://www.gnu.org/licenses/gpl-3.0.en.html)
+1. Install and start [Strata](https://github.com/Niko1221/Strata) on your machine. Its default OpenAI-compatible API endpoint is `http://127.0.0.1:8080/v1`.
+2. Load a model. This fork's default is `qwen4-35b-a3b`, the Qwen4 model from `/mnt/ssd/Strata` (see `ModelFile` for the local preset). You can change the model name in Dialect's provider settings.
+3. In Dialect, open **Preferences → Translation Provider** and select **Strata (Local AI)**. Set the endpoint and model name if needed.
 
-## Ollama local translation
-
-1. Install and start [Ollama](https://ollama.com/download) on your machine. Its default API endpoint is `http://localhost:11434`.
-2. Install a model in Ollama. The provider defaults to `gemma4-hauhau-uk`, a custom model name; if that model is not installed, select an installed model in Dialect's provider settings. Check available names with `ollama list`.
-3. In Dialect, open **Preferences → Translation Provider** and select **Ollama (Local AI)**. In its provider settings, set the model name and, if needed, the Ollama endpoint.
-4. Choose English and Ukrainian as source and target languages. Automatic detection distinguishes these two languages only.
-
-The provider uses Ollama's `/api/generate` endpoint. It accepts both an untagged model name and the equivalent `:latest` name shown by Ollama. Text is sent to the configured Ollama endpoint; with the default endpoint, it stays on your own machine. If you configure a remote endpoint, that server receives the text.
-
-Ollama settings in **Preferences** can preload the model in the background, keep it loaded while Dialect is open, and unload it when Dialect exits. These switches are enabled by default. The provider also offers a thinking switch; it is off by default for faster translation.
-
-The bundled `ModelFile` is an example from one local setup and contains an absolute `FROM` path. It is not a portable model download or a prerequisite for using the provider.
+The provider uses Strata's `/v1/chat/completions` endpoint. Automatic detection distinguishes English and Ukrainian only. This backend keeps the model resident on the Strata server; Dialect does not unload it.
 
 ## About this fork
 
-This repository adds Ollama integration to [upstream Dialect](https://github.com/dialect-app/dialect). For upstream releases, packages, translations, and general project information, see the upstream project. This fork is licensed under the same [GPL-3.0-or-later license](LICENSE).
+This repository adds Strata integration to [upstream Dialect](https://github.com/dialect-app/dialect). For upstream releases, packages, translations, and general project information, see the upstream project. This fork is licensed under the same [GPL-3.0-or-later license](LICENSE).
+
+## License
+
+[GNU General Public License 3 or later](https://www.gnu.org/licenses/gpl-3.0.en.html)

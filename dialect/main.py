@@ -42,7 +42,7 @@ class Dialect(Adw.Application):
         # CLI
         self.argv: dict[str, str] = {}
         self._signal_handler: int | None = None
-        self._ollama_preload_key: tuple[str, str, bool] | None = None
+        self._strata_preload_key: tuple[str, str] | None = None
 
         # Add command line options
         self.add_main_option(
@@ -106,56 +106,37 @@ class Dialect(Adw.Application):
 
         Gst.init(None)  # Init Gst
 
-        # Start warming Ollama as early as possible. The request is asynchronous,
-        # so Dialect can finish opening while the large local model is moved into
-        # RAM/VRAM. By the time the user pastes text and presses Translate, the
-        # expensive cold-start step has usually already completed.
-        self.start_ollama_preload()
+        # Start warming Strata as early as possible. The request is asynchronous,
+        # so Dialect can finish opening while the local model is made ready.
+        self.start_strata_preload()
 
-    def start_ollama_preload(self, force: bool = False):
-        """Warm the active Ollama translation model in the background."""
+    def start_strata_preload(self, force: bool = False):
+        """Check the active Strata backend in the background."""
         settings = Settings.get()
-        if not settings.ollama_preload_on_startup or settings.active_translator != "ollama":
+        if settings.active_translator != "strata":
             return
 
         try:
-            from dialect.providers.modules.ollama import Provider as OllamaProvider
+            from dialect.providers.modules.strata import Provider as StrataProvider
 
-            provider = OllamaProvider()
-            key = (provider.instance_url, provider.model, settings.ollama_keep_loaded)
-            if not force and key == self._ollama_preload_key:
+            provider = StrataProvider()
+            key = (provider.instance_url, provider.model)
+            if not force and key == self._strata_preload_key:
                 return
 
-            self._ollama_preload_key = key
-            self.create_asyncio_task(self._preload_ollama(provider, key))
+            self._strata_preload_key = key
+            self.create_asyncio_task(self._preload_strata(provider, key))
         except Exception as exc:
-            # Preloading is an optimization only. A failure here must not stop
-            # the application from opening or prevent a later normal request.
-            logging.warning("Could not start Ollama model preload: %s", exc)
+            logging.warning("Could not start Strata model preload: %s", exc)
 
-    async def _preload_ollama(self, provider, key: tuple[str, str, bool]):
+    async def _preload_strata(self, provider, key: tuple[str, str]):
         try:
-            await provider.preload()
+            await provider.get(provider.models_url, check_common=False)
+            logging.info("Strata backend ready: %s", key[0])
         except Exception as exc:
-            logging.warning("Ollama background preload failed: %s", exc)
-            if self._ollama_preload_key == key:
-                # Allow a later provider reload/settings change to retry.
-                self._ollama_preload_key = None
-
-    def do_shutdown(self):
-        # Ollama keeps models resident after a request according to keep_alive.
-        # On normal Dialect shutdown, explicitly release the configured model so
-        # local RAM/VRAM is returned immediately. This is deliberately best-effort:
-        # an unavailable Ollama server must never prevent the application closing.
-        if Settings.get().ollama_unload_on_exit:
-            try:
-                from dialect.providers.modules.ollama import Provider as OllamaProvider
-
-                OllamaProvider().unload_sync()
-            except Exception as exc:
-                logging.warning("Could not stop Ollama model during shutdown: %s", exc)
-
-        Adw.Application.do_shutdown(self)
+            logging.warning("Strata background preload failed: %s", exc)
+            if self._strata_preload_key == key:
+                self._strata_preload_key = None
 
     def process_command_line(self):
         if not self.argv:
@@ -215,9 +196,9 @@ class Dialect(Adw.Application):
         self.set_accels_for_action("win.paste", ["<Primary><Shift>V"])
         self.set_accels_for_action("win.copy", ["<Primary><Shift>C"])
         self.set_accels_for_action("win.listen-dest", ["<Primary>L"])
+        self.set_accels_for_action("win.translate-file", ["<Primary>O"])
         self.set_accels_for_action("win.listen-src", ["<Primary><Shift>L"])
         self.set_accels_for_action("win.show-help-overlay", ["<Primary>question"])
-        self.set_accels_for_action("win.translate-file", ["<Primary>O"])
 
     def _on_pronunciation(self, action: Gio.SimpleAction, value: GLib.Variant):
         """Update show pronunciation setting"""

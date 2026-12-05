@@ -328,15 +328,12 @@ class DialectWindow(Adw.ApplicationWindow):
         # Translator object
         self.provider["trans"] = TRANSLATORS[provider]()
 
-        # Selecting/reloading Ollama (for example after changing its model or
-        # server URL) should immediately start warming the new configuration.
-        # The application-level helper de-duplicates the normal startup request.
-        if provider == "ollama":
+        # Selecting/reloading Strata should immediately check the new backend.
+        if provider == "strata":
             app = Gio.Application.get_default()
-            start_preload = getattr(app, "start_ollama_preload", None)
+            start_preload = getattr(app, "start_strata_preload", None)
             if callable(start_preload):
                 start_preload()
-
         # Get saved languages
         self.src_langs = self.provider["trans"].recent_src_langs
         self.dest_langs = self.provider["trans"].recent_dest_langs
@@ -637,7 +634,7 @@ class DialectWindow(Adw.ApplicationWindow):
             translated_parts.append(separator)
         return "".join(translated_parts)
 
-    async def _translate_ollama_batch(
+    async def _translate_strata_batch(
         self,
         provider: BaseProvider,
         segments: list,
@@ -647,7 +644,7 @@ class DialectWindow(Adw.ApplicationWindow):
     ) -> list[str]:
         """Translate several structure units in one local-LLM request.
 
-        The Ollama prompt already tells the model to preserve tags.  Wrapping
+        The Strata prompt already tells the model to preserve tags.  Wrapping
         units in private XML-like tags gives the model paragraph context and
         dramatically reduces per-request overhead for CSV/JSON/DOCX files. If
         the model ever changes/removes a marker, we safely fall back to one
@@ -683,7 +680,7 @@ class DialectWindow(Adw.ApplicationWindow):
                 result.append(value)
             return result
         except (ValueError, IndexError) as exc:
-            logging.warning("Ollama document batch markers were not preserved (%s); falling back", exc)
+            logging.warning("Strata document batch markers were not preserved (%s); falling back", exc)
             return [
                 await self._translate_document_text(provider, segment.text, src, dest, max_chars)
                 for segment in segments
@@ -732,13 +729,13 @@ class DialectWindow(Adw.ApplicationWindow):
         # avoiding giant prompts. Hosted providers keep their advertised limit.
         if provider.chars_limit > 0:
             max_chars = max(500, provider.chars_limit - 256)
-        elif provider.name == "ollama":
+        elif provider.name == "strata":
             max_chars = 12000
         else:
             max_chars = 5000
 
         try:
-            if provider.name == "ollama":
+            if provider.name == "strata":
                 batches: list[list] = []
                 current: list = []
                 current_chars = 0
@@ -766,8 +763,8 @@ class DialectWindow(Adw.ApplicationWindow):
 
             completed = 0
             for batch in batches:
-                if provider.name == "ollama":
-                    values = await self._translate_ollama_batch(provider, batch, src, dest, max_chars)
+                if provider.name == "strata":
+                    values = await self._translate_strata_batch(provider, batch, src, dest, max_chars)
                 else:
                     values = [
                         await self._translate_document_text(provider, segment.text, src, dest, max_chars)
@@ -1505,17 +1502,8 @@ class DialectWindow(Adw.ApplicationWindow):
                         },
                     )
                 else:
-                    # Local providers such as Ollama often return an actionable
-                    # error (wrong model name, unsupported request field, etc.).
-                    # Preserve the generic UI for hosted providers, but surface
-                    # the exact local error so failures are debuggable.
-                    provider_name = self.provider["trans"].name if self.provider["trans"] else ""
-                    logging.error("Translation failed with %s: %s", provider_name or "provider", exc)
-                    message = _("Translation failed")
-                    if provider_name == "ollama" and str(exc).strip():
-                        message = f"{message}: {exc}"
                     self.send_notification(
-                        message,
+                        _("Translation failed"),
                         action={
                             "label": _("Retry"),
                             "name": "win.translation",

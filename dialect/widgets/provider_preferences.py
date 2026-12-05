@@ -117,8 +117,8 @@ class ProviderPreferences(Adw.NavigationPage):
         old_value = self.provider.instance_url
         new_value = self.instance_entry.props.text
 
-        if self.provider.name == "ollama":
-            # Ollama can be exposed over either HTTP or HTTPS, so preserve an
+        if self.provider.name == "strata":
+            # Strata can be exposed over either HTTP or HTTPS, so preserve an
             # explicitly supplied scheme instead of normalizing it away.
             self.new_instance_url = new_value.strip().strip("/")
         else:

@@ -30,9 +30,6 @@ class DialectPreferencesDialog(Adw.PreferencesDialog):
     search_provider: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     translate_accel: Adw.ComboRow = Gtk.Template.Child()  # type: ignore
     src_auto: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
-    ollama_preload_on_startup: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
-    ollama_keep_loaded: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
-    ollama_unload_on_exit: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     translator: Adw.ComboRow = Gtk.Template.Child()  # type: ignore
     translator_config: Gtk.Button = Gtk.Template.Child()  # type: ignore
     tts: Adw.ComboRow = Gtk.Template.Child()  # type: ignore
@@ -52,24 +49,6 @@ class DialectPreferencesDialog(Adw.PreferencesDialog):
         Settings.get().bind("sp-translation", self.search_provider, "active", Gio.SettingsBindFlags.DEFAULT)
         Settings.get().bind("translate-accel", self.translate_accel, "selected", Gio.SettingsBindFlags.DEFAULT)
         Settings.get().bind("src-auto", self.src_auto, "active", Gio.SettingsBindFlags.DEFAULT)
-        Settings.get().bind(
-            "ollama-preload-on-startup",
-            self.ollama_preload_on_startup,
-            "active",
-            Gio.SettingsBindFlags.DEFAULT,
-        )
-        Settings.get().bind(
-            "ollama-keep-loaded",
-            self.ollama_keep_loaded,
-            "active",
-            Gio.SettingsBindFlags.DEFAULT,
-        )
-        Settings.get().bind(
-            "ollama-unload-on-exit",
-            self.ollama_unload_on_exit,
-            "active",
-            Gio.SettingsBindFlags.DEFAULT,
-        )
         Settings.get().bind(
             "custom-default-font-size", self.custom_default_font_size, "enable-expansion", Gio.SettingsBindFlags.DEFAULT
         )
@@ -101,12 +80,6 @@ class DialectPreferencesDialog(Adw.PreferencesDialog):
 
         # Translator loading
         self.window.connect("notify::translator-loading", self._on_translator_loading)
-
-        # Apply Ollama warm-model settings immediately when possible. Turning
-        # keep-loaded on refreshes the resident model with keep_alive=-1; turning
-        # it off refreshes the finite keep-alive instead.
-        self.ollama_preload_on_startup.connect("notify::active", self._on_ollama_runtime_setting)
-        self.ollama_keep_loaded.connect("notify::active", self._on_ollama_runtime_setting)
 
         # Search Provider
         if os.getenv("XDG_CURRENT_DESKTOP") != "GNOME":
@@ -167,18 +140,6 @@ class DialectPreferencesDialog(Adw.PreferencesDialog):
     def _on_translator_loading(self, window: DialectWindow, _value):
         self.translator.props.sensitive = not window.translator_loading
         self.tts.props.sensitive = not window.translator_loading
-
-
-    def _on_ollama_runtime_setting(self, _row, _pspec):
-        if Settings.get().active_translator != "ollama":
-            return
-        if not Settings.get().ollama_preload_on_startup:
-            return
-
-        app = Gio.Application.get_default()
-        start_preload = getattr(app, "start_ollama_preload", None)
-        if callable(start_preload):
-            start_preload(force=True)
 
     def _custom_default_font_size_switch(self, row: Adw.ExpanderRow, _value):
         """Called on self.custom_default_font_size::notify::enable-expansion signal"""
