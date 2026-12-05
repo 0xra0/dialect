@@ -21,12 +21,13 @@ A fork of [Dialect](https://github.com/dialect-app/dialect), the GNOME translati
 
 ## Features
 
+- Local AI translation via **Strata** (English ↔ Ukrainian) with a configurable endpoint and model
 - Translation history
-- Automatic language detection
+- Automatic language detection (EN/UK detection for the Strata provider)
 - Text to speech
 - Clipboard buttons
 - Local file translation with supported text and document formats
-- Optional local Strata model preload check
+- Background Strata backend check (preloads/validates the backend when the app starts)
 
 ## Installation
 
@@ -82,7 +83,7 @@ pip install gtts
 ### Building from Git
 
 ```bash
-git clone --recurse-submodules https://github.com/dialect-app/dialect.git
+git clone --recurse-submodules https://github.com/0xra0/dialect.git
 cd dialect
 meson builddir --prefix=/usr/local
 sudo ninja -C builddir install
@@ -91,7 +92,7 @@ sudo ninja -C builddir install
 For testing and development purposes, you may run a local build:
 
 ```bash
-git clone --recurse-submodules https://github.com/dialect-app/dialect.git
+git clone --recurse-submodules https://github.com/0xra0/dialect.git
 cd dialect
 meson builddir
 meson configure builddir -Dprefix=$(pwd)/builddir/testdir
@@ -113,11 +114,14 @@ Dialect has already been translated into many languages (see the [translations r
 
 ## Strata local translation
 
-1. Install and start [Strata](https://github.com/Niko1221/Strata) on your machine. Its default OpenAI-compatible API endpoint is `http://127.0.0.1:8080/v1`.
-2. Load a model. This fork's default is `qwen4-35b-a3b`, the Qwen4 model from `/mnt/ssd/Strata` (see `ModelFile` for the local preset). You can change the model name in Dialect's provider settings.
-3. In Dialect, open **Preferences → Translation Provider** and select **Strata (Local AI)**. Set the endpoint and model name if needed.
+1. Install and start [Strata](https://github.com/Niko1221/Strata) on your machine, and load a model. Strata serves an OpenAI-compatible API at `http://127.0.0.1:8080/v1` by default.
+2. In Dialect, open **Preferences → Translation Provider** and select **Strata (Local AI)**.
+3. Optionally adjust the settings:
+    - **Instance URL** — any HTTP or HTTPS host (e.g. `localhost:8080` or `myhost.example:443`); a `/v1` suffix is added automatically if missing.
+    - **API Key** — optional; sent as a `Bearer` token when set.
+    - **Model** — defaults to `qwen4-35b-a3b`. Strata serves whichever model is loaded and ignores the name, but any non-empty model name is accepted, which keeps the request compatible with other OpenAI-like servers.
 
-The provider uses Strata's `/v1/chat/completions` endpoint. Automatic detection distinguishes English and Ukrainian only. This backend keeps the model resident on the Strata server; Dialect does not unload it.
+The provider calls `/v1/models` to validate the backend and `/v1/chat/completions` to translate, with `reasoning_effort: none` so the model never spends tokens on thinking. Automatic detection distinguishes English and Ukrainian only. The model stays resident on the Strata server; Dialect does not load or unload it.
 
 ## About this fork
 
