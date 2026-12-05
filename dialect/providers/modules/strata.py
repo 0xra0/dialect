@@ -21,7 +21,7 @@ class Provider(SoupProvider):
     name = "strata"
     prettyname = "Strata (Local AI)"
     capabilities = ProviderCapability.TRANSLATION
-    features = ProviderFeature.INSTANCES | ProviderFeature.MODEL | ProviderFeature.THINKING | ProviderFeature.DETECTION
+    features = ProviderFeature.INSTANCES | ProviderFeature.MODEL | ProviderFeature.DETECTION
 
     defaults = {
         "instance_url": "localhost:8080",
@@ -132,10 +132,9 @@ class Provider(SoupProvider):
             "max_tokens": -1,
             "stream": False,
         }
-        if self.thinking:
-            data["reasoning_effort"] = "medium"
-        else:
-            data["reasoning_effort"] = "none"
+        # Translation is the only task here; disable reasoning explicitly so a
+        # stale saved setting cannot make Strata spend tokens on thinking.
+        data["reasoning_effort"] = "none"
 
         logging.debug(
             "Strata translation request: model=%s src=%s dest=%s chars=%d",
