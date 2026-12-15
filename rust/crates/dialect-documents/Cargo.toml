@@ -1,0 +1,8 @@
+[package]
+name = "dialect-documents"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dialect-session = { path = "../dialect-session" }

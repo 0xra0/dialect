@@ -1,0 +1,57 @@
+[
+ {
+  "input": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+  "max": 100,
+  "chunks": [
+   "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick",
+   "brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. "
+  ]
+ },
+ {
+  "input": "one two three four five six seven eight nine ten",
+  "max": 20,
+  "chunks": [
+   "one two three four",
+   "five six seven",
+   "eight nine ten"
+  ]
+ },
+ {
+  "input": "averylongwordwithoutspacesatall",
+  "max": 10,
+  "chunks": [
+   "averylongw",
+   "ordwithout",
+   "spacesatal",
+   "l"
+  ]
+ },
+ {
+  "input": " leading space then words to split here",
+  "max": 15,
+  "chunks": [
+   "leading space",
+   "then words to",
+   "split here"
+  ]
+ },
+ {
+  "input": "Привіт світ це тест для розбиття тексту",
+  "max": 12,
+  "chunks": [
+   "Привіт світ",
+   "це тест для",
+   "розбиття",
+   "тексту"
+  ]
+ },
+ {
+  "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "max": 100,
+  "chunks": [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ]
+ }
+]

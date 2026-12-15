@@ -1,0 +1,119 @@
+[
+ {
+  "input": "Dr. Smith went to Washington. He arrived at 10:30. Then he left! Что это? Это неверно! Мы уходим. Українська мова дуже гарна… чи не так？ Wait, what?! Really... yes; no. Ива, Ивана, Иван.\nНовая строка без точки Esq. Smith met Mr. Bean at 5:45 p.m., and left. «Цитата» — сказав він. Далі??? 1.2 3.4 5.6 don't split decimals. ¡Hola! ¿Qué tal? 中文。测试，标点：号；分号 a, b, c; d: e. AH! То есть нет? prof. X and mrs. Y and st. Z. trailing spaces in.  between   words Last sentence without stop and then some more words to push it over the limit, honestly.",
+  "chars": 541,
+  "tokens": [
+   "Dr Smith went to Washington",
+   "He arrived at 10:30",
+   "Then he left!",
+   "Что это?",
+   "Это неверно!",
+   "Мы уходим",
+   "Українська мова дуже гарна",
+   "чи не так？",
+   "Wait",
+   "what?",
+   "Really..",
+   "yes",
+   "no",
+   "Ива",
+   "Ивана",
+   "Иван.",
+   "Новая строка без точки Esquire Smith met Mr Bean at 5:45 p.m.",
+   "and left",
+   "«Цитата»",
+   "сказав він",
+   "Далі?",
+   "1.2 3.4 5.6 don't split decimals",
+   "Hola!",
+   "Qué tal?",
+   "中文",
+   "测试",
+   "标点",
+   "号；分号 a",
+   "b",
+   "c",
+   "d",
+   "e",
+   "AH!",
+   "То есть нет?",
+   "prof X and mrs Y and st Z",
+   "trailing spaces in",
+   "between   words Last sentence without stop and then some more words to push it over the limit",
+   "honestly."
+  ]
+ },
+ {
+  "input": "Dr. Smith went to Washington. He arrived at 10:30. Then he left!",
+  "chars": 64,
+  "tokens": [
+   "Dr Smith went to Washington. He arrived at 10:30. Then he left!"
+  ]
+ },
+ {
+  "input": "Hello world.",
+  "chars": 12,
+  "tokens": [
+   "Hello world."
+  ]
+ },
+ {
+  "input": "Что это? Это неверно! Мы уходим.",
+  "chars": 32,
+  "tokens": [
+   "Что это?  Это неверно!  Мы уходим."
+  ]
+ },
+ {
+  "input": "Wait, what?! Really... yes; no.",
+  "chars": 31,
+  "tokens": [
+   "Wait, what? !  Really... yes; no."
+  ]
+ },
+ {
+  "input": "«Цитата» — сказав він. Далі???",
+  "chars": 30,
+  "tokens": [
+   "«Цитата» — сказав він. Далі? ? ?"
+  ]
+ },
+ {
+  "input": "  leading and trailing   ",
+  "chars": 25,
+  "tokens": [
+   "leading and trailing"
+  ]
+ },
+ {
+  "input": "...",
+  "chars": 3,
+  "tokens": []
+ },
+ {
+  "input": "!!",
+  "chars": 2,
+  "tokens": []
+ },
+ {
+  "input": "",
+  "chars": 0,
+  "tokens": []
+ },
+ {
+  "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "chars": 300,
+  "tokens": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ]
+ },
+ {
+  "input": "word-\nwrapped text. more text",
+  "chars": 29,
+  "tokens": [
+   "wordwrapped text. more text"
+  ]
+ }
+]

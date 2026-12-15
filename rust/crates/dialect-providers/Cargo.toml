@@ -1,0 +1,21 @@
+[package]
+name = "dialect-providers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+dialect-session = { path = "../dialect-session" }
+glib.workspace = true
+gio.workspace = true
+soup3.workspace = true
+libsecret.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+tokio.workspace = true
+fancy-regex.workspace = true
+scraper.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

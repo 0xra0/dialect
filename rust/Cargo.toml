@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/dialect-session",
+    "crates/dialect-documents",
+    "crates/dialect-providers",
+    "crates/dialect-shell",
+]
+
+[workspace.package]
+version = "2.6.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+glib = "0.22"
+gio = "0.22"
+gdk4 = "0.11"
+gtk4 = "0.11"
+libadwaita = { version = "0.9", features = ["v1_7"] }
+sourceview5 = "0.11"
+libspelling = "0.5"
+libsecret = "0.9"
+gstreamer = "0.25"
+gstreamer-play = "0.25"
+soup3 = "0.9"
+
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+thiserror = "2"
+log = "0.4"
+tokio = { version = "1", features = ["rt", "macros", "time"] }
+fancy-regex = "0.17"
+scraper = "0.24"
+encoding_rs = "0.8"
+quick-xml = "0.37"
