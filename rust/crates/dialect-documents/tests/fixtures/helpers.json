@@ -1,0 +1,283 @@
+{
+ "splits": [
+  {
+   "text": "Short text.",
+   "max": 50,
+   "parts": [
+    [
+     "Short text.",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "max": 100,
+   "parts": [
+    [
+     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     ""
+    ],
+    [
+     "AAAAAAAAAAAAAAAAAAAA",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+   "max": 100,
+   "parts": [
+    [
+     "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick",
+     " "
+    ],
+    [
+     "brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox",
+     " "
+    ],
+    [
+     "jumps over the lazy dog. The quick brown fox jumps over the lazy dog. ",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "Багато слів у реченні без крапки Багато слів у реченні без крапки Багато слів у реченні без крапки Багато слів у реченні без крапки Багато слів у реченні без крапки Багато слів у реченні без крапки Багато слів у реченні без крапки Багато слів у реченні без крапки ",
+   "max": 60,
+   "parts": [
+    [
+     "Багато слів у реченні без крапки Багато слів у реченні без",
+     " "
+    ],
+    [
+     "крапки Багато слів у реченні без крапки Багато слів у",
+     " "
+    ],
+    [
+     "реченні без крапки Багато слів у реченні без крапки Багато",
+     " "
+    ],
+    [
+     "слів у реченні без крапки Багато слів у реченні без крапки",
+     " "
+    ],
+    [
+     "Багато слів у реченні без крапки ",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "Line one\n\nLine two\n\n\nLine three",
+   "max": 12,
+   "parts": [
+    [
+     "Line one\n",
+     "\n"
+    ],
+    [
+     "Line two\n\n",
+     "\n"
+    ],
+    [
+     "Line three",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word Word ",
+   "max": 25,
+   "parts": [
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word",
+     " "
+    ],
+    [
+     "Word Word Word Word Word ",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "Mixed, punctuation; here: and there! Really? Yes.",
+   "max": 30,
+   "parts": [
+    [
+     "Mixed, punctuation; here: and",
+     " "
+    ],
+    [
+     "there! Really? Yes.",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "leading space then content then trailing   ",
+   "max": 15,
+   "parts": [
+    [
+     "leading space",
+     " "
+    ],
+    [
+     "then content",
+     " "
+    ],
+    [
+     "then trailing ",
+     "  "
+    ]
+   ]
+  },
+  {
+   "text": "",
+   "max": 10,
+   "parts": [
+    [
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "text": "exactly ten",
+   "max": 11,
+   "parts": [
+    [
+     "exactly ten",
+     ""
+    ]
+   ]
+  }
+ ],
+ "names": [
+  {
+   "path": "note.txt",
+   "dest": "uk",
+   "out": "note.uk.txt"
+  },
+  {
+   "path": "a.b.md",
+   "dest": "uk",
+   "out": "a.b.uk.md"
+  },
+  {
+   "path": "noext",
+   "dest": "uk",
+   "out": "noext.uk"
+  },
+  {
+   "path": "dir/x.json",
+   "dest": "uk",
+   "out": "x.uk.json"
+  },
+  {
+   "path": "weird.",
+   "dest": "uk",
+   "out": "weird..uk"
+  },
+  {
+   "path": "Über file.csv",
+   "dest": "uk",
+   "out": "Über file.uk.csv"
+  }
+ ],
+ "segments": [
+  {
+   "raw": "  hello  ",
+   "text": "hello"
+  },
+  {
+   "raw": "\n\nworld\r\n",
+   "text": "world"
+  },
+  {
+   "raw": "\t ",
+   "text": null
+  },
+  {
+   "raw": "123",
+   "text": null
+  },
+  {
+   "raw": "!!!",
+   "text": null
+  },
+  {
+   "raw": "x",
+   "text": "x"
+  },
+  {
+   "raw": "  multi word  ",
+   "text": "multi word"
+  },
+  {
+   "raw": "reál accents ",
+   "text": "reál accents"
+  }
+ ],
+ "extensions": [
+  ".adoc",
+  ".ass",
+  ".cfg",
+  ".conf",
+  ".csv",
+  ".desktop",
+  ".docx",
+  ".env",
+  ".epub",
+  ".htm",
+  ".html",
+  ".ini",
+  ".json",
+  ".log",
+  ".markdown",
+  ".md",
+  ".mdown",
+  ".nfo",
+  ".odt",
+  ".org",
+  ".properties",
+  ".readme",
+  ".rst",
+  ".srt",
+  ".ssa",
+  ".tex",
+  ".text",
+  ".toml",
+  ".tsv",
+  ".txt",
+  ".vtt",
+  ".xhtml",
+  ".xml",
+  ".yaml",
+  ".yml"
+ ]
+}

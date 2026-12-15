@@ -444,9 +444,9 @@ impl Provider for GoogleProvider {
         }
 
         // Python returns a named temporary file and the window plays it by
-        // URI; keep the same contract with a uniquely named temp path.
-        let path = std::env::temp_dir().join(format!("dialect-tts-{}.mp3", glib::uuid_string_random()));
-        std::fs::write(&path, audio).map_err(|e| ProviderError::new(e.to_string()))?;
+        // URI; the helper creates it mode-0600 and the caller deletes it
+        // after playback.
+        let path = dialect_session::temp_audio_file(&audio).map_err(|e| ProviderError::new(e.to_string()))?;
         Ok(path)
     }
 }

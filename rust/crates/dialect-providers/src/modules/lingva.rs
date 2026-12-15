@@ -203,8 +203,7 @@ impl Provider for LingvaProvider {
             .filter_map(|v| v.as_u64().map(|n| n as u8))
             .collect();
 
-        let path = std::env::temp_dir().join(format!("dialect-tts-{}.mp3", glib::uuid_string_random()));
-        std::fs::write(&path, bytes).map_err(|e| ProviderError::new(e.to_string()))?;
+        let path = dialect_session::temp_audio_file(&bytes).map_err(|e| ProviderError::new(e.to_string()))?;
         Ok(path)
     }
 }

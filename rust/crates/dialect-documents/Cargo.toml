@@ -5,4 +5,18 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-dialect-session = { path = "../dialect-session" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+encoding_rs.workspace = true
+zip.workspace = true
+xmltree.workspace = true
+markup5ever_rcdom.workspace = true
+html5ever.workspace = true
+csv.workspace = true
+fancy-regex.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+zip.workspace = true
