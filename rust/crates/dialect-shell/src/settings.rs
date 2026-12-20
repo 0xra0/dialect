@@ -17,7 +17,10 @@ use dialect_providers::modules;
 /// Make the schema compiled by `build.rs` visible to GLib. Python gets this
 /// from the installed data dir; a Rust build runs straight from the checkout.
 pub fn ensure_schema_env() {
-    if std::env::var_os("GSETTINGS_SCHEMA_DIR").is_none() {
+    // Development builds use the schema compiled by build.rs. Installed
+    // binaries fall back to the system schema directory from XDG_DATA_DIRS.
+    let compiled_schema_dir = std::path::Path::new(env!("DIALECT_SCHEMA_DIR"));
+    if std::env::var_os("GSETTINGS_SCHEMA_DIR").is_none() && compiled_schema_dir.exists() {
         std::env::set_var("GSETTINGS_SCHEMA_DIR", env!("DIALECT_SCHEMA_DIR"));
     }
 }

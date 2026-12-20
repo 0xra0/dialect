@@ -54,12 +54,21 @@ Added two window tests covering the in-flight queue path and history insertion (
 - Window test asserts the GStreamer `playbin` and local bus watch are wired.
 - GTK template tests now run through a single dedicated GTK thread (`test_support::with_gtk`), avoiding the GTK single-thread initialization race when `cargo test` runs tests in parallel. They skip cleanly if GTK cannot initialize (no display).
 
+## Search provider
+
+- Added `search_provider.rs` and the `dialect-search-provider` binary implementing `org.gnome.Shell.SearchProvider2` (`GetInitialResultSet`, `GetSubsearchResultSet`, `GetResultMetas`, `ActivateResult`, `LaunchSearch`).
+- Mirrors the Python service: disabled-search message when live/shell search is off, lazy translator loading, live translation with clipboard result, result metadata, and launching `dialect --text ...` from a sibling binary.
+- The D-Bus `a{sv}` metas are explicitly variant-wrapped; `Variant -> Variant` identity conversion otherwise produces `a{ss}`.
+- Meson's Rust option now builds/installs both `dialect` and `dialect-search-provider`, plus the `.SearchProvider.ini` and D-Bus `.SearchProvider.service` files (default and `.Devel` ids verified by configure).
+- Verified the service with `dbus-run-session` + `gdbus`: `GetInitialResultSet`, `GetSubsearchResultSet`, `GetResultMetas`, and `ActivateResult` for a clipboard id.
+
 ## Known gaps / next steps
 
 1. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
 2. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
 3. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
 4. Run one more real-display pass over Preferences subpages, shortcuts, document translation and TTS playback; screenshots so far covered the main window, language selector, About dialog, file chooser and toasts.
+5. The Rust shell does not yet initialize the gettext domain/locale in the launcher the way `dialect/dialect.in` does, so translated UI strings still fall back to msgid.
 
 ## Useful commands
 

@@ -122,7 +122,8 @@ cargo run -p dialect-shell
 ```
 
 The Rust option honours Meson's `-Dprofile=development` setting as well,
-including the `.Devel` application id, schema id and version suffix. The
+including the `.Devel` application id, schema id and version suffix, and it
+installs the GNOME Shell search provider as `dialect-search-provider`. The
 default Meson build is unchanged and still installs the Python app.
 
 ## Contributing
