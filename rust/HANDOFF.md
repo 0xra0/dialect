@@ -16,7 +16,7 @@ Branch `rust-port`, latest commit: `Port GTK shell and application layer to Rust
 
 ## Verification
 
-- `cargo test --workspace`: all tests pass (14 shell unit tests, including a GTK test that builds both `PreferencesDialog` and `ProviderPreferences` under Xvfb, plus the existing gTTS/document differential tests). The GTK test is skipped when no display is available.
+- `cargo test --workspace`: all tests pass (16 shell unit tests, including a GTK test that builds both `PreferencesDialog` and `ProviderPreferences` under Xvfb, plus the existing gTTS/document differential tests). The GTK test is skipped when no display is available.
 - `cargo build -p dialect-shell`: clean build.
 - `cargo clippy --workspace --all-targets`: no errors; remaining warnings are style/deprecation only.
 - `./target/debug/dialect --help` prints the expected CLI options.
@@ -34,6 +34,15 @@ The user screenshots showed `Invalid type 'ProviderObject'` while building `Dial
 - GStreamer `playbin` is created during window setup and a local bus watch resets speech state on EOS/error.
 - Provider preferences now populate the character-usage level bar and label from `api_char_usage()`.
 - Enabled the gtk4 `v4_14` feature for the Shortcuts* APIs.
+
+## Real-server crash fixed
+
+A real Strata test (`Привіт`, then `Привіт як справи?`) produced two `BorrowMutError` panics:
+- `on_translation()` re-borrowed `next_translation` while the `if let` temporary was still alive when queueing a request during an in-flight translation. The pending request is now taken in its own statement; the provider slot being temporarily empty during an async call no longer discards keystrokes.
+- `add_history_entry()` called `check_navigation_enabled()` while still holding a mutable provider borrow; the borrow is now dropped first.
+- The same `if let` borrow pattern in `send_notification()` / `dismiss_notification()` was fixed because `Toast::dismiss()` clears the same slot from a signal handler.
+
+Added two window tests covering the in-flight queue path and history insertion (run with `GDK_BACKEND=x11` under Xvfb).
 
 ## Known gaps / next steps
 

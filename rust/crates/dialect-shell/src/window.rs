@@ -674,7 +674,10 @@ impl DialectWindow {
     ) {
         let imp = self.imp();
         if !queue {
-            if let Some(old) = imp.toast.borrow_mut().take() {
+            // Take first: dismiss() emits a signal whose handler clears this
+            // same slot, so the RefMut must be gone before the call.
+            let old = imp.toast.borrow_mut().take();
+            if let Some(old) = old {
                 old.dismiss();
             }
         }
@@ -698,7 +701,8 @@ impl DialectWindow {
     }
 
     fn dismiss_notification(&self) {
-        if let Some(toast) = self.imp().toast.borrow_mut().take() {
+        let toast = self.imp().toast.borrow_mut().take();
+        if let Some(toast) = toast {
             toast.dismiss();
         }
     }
@@ -752,10 +756,20 @@ impl DialectWindow {
 
     fn on_translation(&self) {
         let imp = self.imp();
-        if imp.translator.borrow().is_none() || self.appeared_before() {
+        // The provider is temporarily taken out of its slot while an async
+        // request is in flight. Do not drop a new keystroke in that state —
+        // queue it below, exactly like Python does with `next_translation`.
+        if !imp.translation_loading.get() && imp.translator.borrow().is_none() {
             return;
         }
-        let request = if let Some(request) = imp.next_translation.borrow_mut().take() {
+        if self.appeared_before() {
+            return;
+        }
+        // Take the pending request in a separate statement: an `if let`
+        // scrutinee keeps its temporary borrow alive until the end of the
+        // whole `if`, which would collide with the borrow below.
+        let pending = imp.next_translation.borrow_mut().take();
+        let request = if let Some(request) = pending {
             request
         } else {
             let text = Self::buffer_text(&self.src_buffer());
@@ -916,6 +930,9 @@ impl DialectWindow {
             history.pop();
         }
         history.insert(0, translation);
+        // The provider borrow must end before signalling the UI, otherwise
+        // check_navigation_enabled() borrows it again and panics.
+        drop(provider_ref);
         self.check_navigation_enabled();
     }
 
@@ -1809,3 +1826,63 @@ impl imp::DialectWindow {
     }
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dialect_providers::modules::google::GoogleProvider;
+
+    fn test_window() -> Option<DialectWindow> {
+        if gtk4::init().is_err() {
+            return None;
+        }
+        crate::settings::ensure_schema_env();
+        static RESOURCES: std::sync::Once = std::sync::Once::new();
+        RESOURCES.call_once(|| {
+            gio::resources_register_include!("dialect.gresource").unwrap();
+        });
+        let _ = gstreamer::init();
+        let app = gtk4::Application::new(Some("app.drey.Dialect.Tests"), gio::ApplicationFlags::default());
+        Some(DialectWindow::new(&app))
+    }
+
+    #[test]
+    fn translation_is_queued_while_provider_is_in_flight() {
+        let Some(window) = test_window() else { return };
+        let imp = window.imp();
+        // Simulate an in-flight request: the provider slot is empty and the
+        // loading flag is set. A second keystroke must land in next_translation.
+        imp.translator.replace(None);
+        imp.translation_loading.set(true);
+        imp.src_text.buffer().set_text("Привіт як справи?");
+
+        window.on_translation();
+
+        let queued = imp.next_translation.borrow().as_ref().map(|request| request.text.clone());
+        assert_eq!(queued.as_deref(), Some("Привіт як справи?"));
+    }
+
+    #[test]
+    fn adding_history_does_not_double_borrow_provider() {
+        let Some(window) = test_window() else { return };
+        window.imp().translator.replace(Some(AnyProvider::Google(GoogleProvider::new())));
+        let translation = Translation {
+            text: "Hello".to_string(),
+            original: TranslationRequest::new("Привіт", "uk", "en"),
+            detected: None,
+            mistakes: None,
+            pronunciation: Default::default(),
+        };
+
+        window.add_history_entry(translation);
+
+        let history_len = window
+            .imp()
+            .translator
+            .borrow()
+            .as_ref()
+            .map(|provider| provider.history().len())
+            .unwrap_or(0);
+        assert_eq!(history_len, 1);
+    }
+}
