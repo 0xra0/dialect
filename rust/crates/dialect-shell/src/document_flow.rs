@@ -9,7 +9,20 @@
 //! applies the resulting translations.
 
 use dialect_documents::{split_for_translation, TextSegment};
-use dialect_providers::{AnyProvider, ProviderError, TranslationRequest};
+use dialect_providers::{AnyProvider, ProviderError, Translation, TranslationRequest};
+
+/// The subset of the provider API document translation needs. Keeping this
+/// small lets the batching/fallback logic be tested with a deterministic mock.
+#[allow(async_fn_in_trait)]
+pub trait DocumentTranslator {
+    async fn translate(&mut self, request: TranslationRequest) -> Result<Translation, ProviderError>;
+}
+
+impl DocumentTranslator for AnyProvider {
+    async fn translate(&mut self, request: TranslationRequest) -> Result<Translation, ProviderError> {
+        AnyProvider::translate(self, request).await
+    }
+}
 
 /// Choose the per-request character budget as `_translate_document` does.
 pub fn max_chars_for(chars_limit: i64, provider_name: &str) -> usize {
@@ -23,8 +36,8 @@ pub fn max_chars_for(chars_limit: i64, provider_name: &str) -> usize {
 }
 
 /// Translate one logical segment, splitting only when it exceeds `max_chars`.
-pub async fn translate_document_text(
-    provider: &mut AnyProvider,
+pub async fn translate_document_text<T: DocumentTranslator>(
+    provider: &mut T,
     text: &str,
     src: &str,
     dest: &str,
@@ -122,8 +135,8 @@ pub fn parse_strata_batch(translated: &str, count: usize) -> Result<Vec<String>,
 
 /// Translate a group of segments in a single Strata request, falling back to
 /// individual requests if the model did not preserve the marker format.
-pub async fn translate_strata_batch(
-    provider: &mut AnyProvider,
+pub async fn translate_strata_batch<T: DocumentTranslator>(
+    provider: &mut T,
     segments: &[TextSegment],
     indexes: &[usize],
     src: &str,
@@ -203,5 +216,91 @@ mod tests {
             vec!["Hello!", "Privet"]
         );
         assert!(parse_strata_batch("<dialect-segment id=\"0\">x</dialect-segment>", 2).is_err());
+    }
+}
+
+#[cfg(test)]
+mod async_tests {
+    use super::*;
+    use dialect_documents::Slot;
+    use dialect_providers::TranslationPronunciation;
+
+    fn segment(text: &str) -> TextSegment {
+        TextSegment::new(text, "", "", Slot::Index(0))
+    }
+
+    struct MockTranslator {
+        calls: Vec<String>,
+        /// Returned for the first request only; `None` translates by uppercasing.
+        first_response: Option<String>,
+    }
+
+    impl MockTranslator {
+        fn new() -> Self {
+            Self {
+                calls: Vec::new(),
+                first_response: None,
+            }
+        }
+    }
+
+    impl DocumentTranslator for MockTranslator {
+        async fn translate(&mut self, request: TranslationRequest) -> Result<Translation, ProviderError> {
+            self.calls.push(request.text.clone());
+            let text = if self.calls.len() == 1 {
+                self.first_response
+                    .clone()
+                    .unwrap_or_else(|| request.text.to_uppercase())
+            } else {
+                request.text.to_uppercase()
+            };
+            Ok(Translation {
+                text,
+                original: request,
+                detected: None,
+                mistakes: None,
+                pronunciation: TranslationPronunciation::default(),
+            })
+        }
+    }
+
+    #[test]
+    fn document_text_splitting_preserves_separators() {
+        futures_executor::block_on(async {
+            let mut mock = MockTranslator::new();
+            let translated = translate_document_text(&mut mock, "aaa bbb ccc", "uk", "en", 7)
+                .await
+                .unwrap();
+            assert_eq!(translated, "AAA BBB CCC");
+            assert_eq!(mock.calls, vec!["aaa", "bbb ccc"]);
+        });
+    }
+
+    #[test]
+    fn strata_batch_uses_markers_and_falls_back_when_missing() {
+        futures_executor::block_on(async {
+            let segments = vec![segment("Hello"), segment("World")];
+            let refs: Vec<&TextSegment> = segments.iter().collect();
+            let payload = strata_batch_payload(&refs, &[0, 1]);
+            assert!(payload.contains("<dialect-segment id=\"1\">"));
+
+            let mut mock = MockTranslator::new();
+            mock.first_response = Some(
+                "<dialect-document>\n<dialect-segment id=\"0\">\nPrivet\n</dialect-segment>\n<dialect-segment id=\"1\">\nSvit\n</dialect-segment>\n</dialect-document>".to_string(),
+            );
+            let values = translate_strata_batch(&mut mock, &segments, &[0, 1], "uk", "en", 12000)
+                .await
+                .unwrap();
+            assert_eq!(values, vec!["Privet", "Svit"]);
+            assert_eq!(mock.calls.len(), 1);
+
+            let mut mock = MockTranslator::new();
+            mock.first_response = Some("model forgot the markers".to_string());
+            let values = translate_strata_batch(&mut mock, &segments, &[0, 1], "uk", "en", 12000)
+                .await
+                .unwrap();
+            assert_eq!(values, vec!["HELLO", "WORLD"]);
+            assert_eq!(mock.calls.len(), 3);
+        });
     }
 }

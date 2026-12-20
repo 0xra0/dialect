@@ -29,3 +29,6 @@ serde_json.workspace = true
 thiserror.workspace = true
 log.workspace = true
 fancy-regex.workspace = true
+
+[dev-dependencies]
+futures-executor = "0.3"

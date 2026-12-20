@@ -9,6 +9,7 @@ project(
 
 python = import('python')
 i18n = import('i18n')
+gnome = import('gnome')
 
 base_id = 'app.drey.Dialect'
 pkgdatadir = join_paths(get_option('prefix'), get_option('datadir'), meson.project_name())
@@ -61,10 +62,16 @@ dependency('gtk4', version: '>= 4.17.5')
 dependency('libadwaita-1', version: '>= 1.7')
 dependency('libsoup-3.0')
 dependency('libspelling-1')
-dependency('pygobject-3.0', version: '>= 3.51')
 
 subdir('data')
-subdir('dialect')
+
+if get_option('use_rust_binary')
+  subdir('rust')
+else
+  dependency('pygobject-3.0', version: '>= 3.51')
+  subdir('dialect')
+endif
+
 subdir('po')
 
 gnome.post_install(

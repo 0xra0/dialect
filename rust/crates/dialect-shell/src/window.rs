@@ -1863,6 +1863,13 @@ mod tests {
     }
 
     #[test]
+    fn tts_player_and_bus_watch_are_wired() {
+        let Some(window) = test_window() else { return };
+        assert!(window.imp().player.borrow().is_some());
+        assert!(window.imp().bus_watch.borrow().is_some());
+    }
+
+    #[test]
     fn adding_history_does_not_double_borrow_provider() {
         let Some(window) = test_window() else { return };
         window.imp().translator.replace(Some(AnyProvider::Google(GoogleProvider::new())));

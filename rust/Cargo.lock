@@ -349,6 +349,7 @@ dependencies = [
  "dialect-providers",
  "dialect-session",
  "fancy-regex",
+ "futures-executor",
  "gdk4",
  "gio",
  "glib",

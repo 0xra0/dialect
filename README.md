@@ -100,6 +100,29 @@ ninja -C builddir install
 ninja -C builddir run
 ```
 
+## Rust shell (experimental)
+
+The GTK shell is also being ported to Rust. It shares the Blueprint UI files,
+CSS, icons and GSettings schema with the Python app.
+
+Build and install it instead of the Python launcher with:
+
+```bash
+meson build-rust --prefix=/usr/local -Duse_rust_binary=true
+ninja -C build-rust
+sudo ninja -C build-rust install
+```
+
+For development, build it directly with Cargo:
+
+```bash
+cd rust
+cargo test --workspace
+cargo run -p dialect-shell
+```
+
+The default Meson build is unchanged and still installs the Python app.
+
 ## Contributing
 
 Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
