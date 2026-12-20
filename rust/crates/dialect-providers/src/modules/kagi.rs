@@ -108,6 +108,9 @@ impl Provider for KagiProvider {
     fn history(&self) -> &[Translation] {
         &self.history
     }
+    fn history_mut(&mut self) -> &mut Vec<Translation> {
+        &mut self.history
+    }
 
     async fn validate_api_key(&mut self, key: &str) -> ProviderResult<bool> {
         let url = self.url("/auth", key);

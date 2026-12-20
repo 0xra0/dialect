@@ -268,6 +268,9 @@ impl Provider for GoogleProvider {
     fn history(&self) -> &[Translation] {
         &self.history
     }
+    fn history_mut(&mut self) -> &mut Vec<Translation> {
+        &mut self.history
+    }
 
     async fn init_trans(&mut self) -> ProviderResult<()> {
         let url = Self::format_url(

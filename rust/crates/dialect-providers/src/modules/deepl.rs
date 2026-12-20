@@ -131,6 +131,9 @@ impl Provider for DeepLProvider {
     fn history(&self) -> &[Translation] {
         &self.history
     }
+    fn history_mut(&mut self) -> &mut Vec<Translation> {
+        &mut self.history
+    }
 
     async fn init_trans(&mut self) -> ProviderResult<()> {
         let key = self.api_key();

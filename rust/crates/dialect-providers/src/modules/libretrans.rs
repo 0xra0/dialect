@@ -103,6 +103,9 @@ impl Provider for LibreTranslateProvider {
     fn history(&self) -> &[Translation] {
         &self.history
     }
+    fn history_mut(&mut self) -> &mut Vec<Translation> {
+        &mut self.history
+    }
 
     async fn validate_instance(&mut self, url: &str) -> ProviderResult<bool> {
         let probe = Self::format_url(url, "/spec", &[], false);

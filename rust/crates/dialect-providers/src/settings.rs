@@ -54,6 +54,12 @@ impl ProviderSettings {
         &self.settings
     }
 
+    /// Provider defaults, used by the preferences page to compare against
+    /// saved values (Python's `provider.defaults[...]`).
+    pub fn defaults(&self) -> &ProviderDefaults {
+        &self.defaults
+    }
+
     fn secret_attrs(&self) -> HashMap<&str, &str> {
         HashMap::from([("provider", self.name.as_str())])
     }

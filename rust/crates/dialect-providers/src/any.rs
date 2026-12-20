@@ -83,6 +83,10 @@ impl AnyProvider {
         delegate!(self, settings())
     }
 
+    pub fn defaults(&self) -> &ProviderDefaults {
+        self.settings().defaults()
+    }
+
     pub fn langs(&self) -> &LangRegistry {
         delegate!(self, langs())
     }
@@ -93,6 +97,10 @@ impl AnyProvider {
 
     pub fn history(&self) -> &[Translation] {
         delegate!(self, history())
+    }
+
+    pub fn history_mut(&mut self) -> &mut Vec<Translation> {
+        delegate!(self, history_mut())
     }
 
     pub fn lang_aliases(&self) -> HashMap<String, String> {
@@ -142,6 +150,26 @@ impl AnyProvider {
 
     pub fn cmp_langs(&self, a: &str, b: &str) -> bool {
         delegate!(self, cmp_langs(a, b))
+    }
+
+    pub fn normalize_lang_code(&self, code: &str) -> String {
+        delegate!(self, normalize_lang_code(code))
+    }
+
+    pub fn reset_instance_url(&self) {
+        self.set_instance_url("")
+    }
+    pub fn reset_api_key(&self) {
+        self.set_api_key("")
+    }
+    pub fn reset_model(&self) {
+        self.set_model("")
+    }
+    pub fn reset_src_langs(&self) {
+        self.set_recent_src_langs(&[])
+    }
+    pub fn reset_dest_langs(&self) {
+        self.set_recent_dest_langs(&[])
     }
 
     // --- settings-backed properties --------------------------------------

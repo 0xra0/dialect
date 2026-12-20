@@ -81,6 +81,12 @@ impl StrataProvider {
         self.url("/chat/completions")
     }
 
+    /// Background preload used by the application startup, equivalent to the
+    /// Python `await provider.get(provider.models_url, check_common=False)`.
+    pub async fn preload(&self) -> Result<serde_json::Value, dialect_session::RequestError> {
+        self.http.get(&self.models_url(), &[]).await
+    }
+
     fn headers(&self) -> Vec<(String, String)> {
         let mut out = vec![("Content-Type".to_string(), "application/json".to_string())];
         let key = self.api_key();
@@ -167,6 +173,9 @@ impl Provider for StrataProvider {
     }
     fn history(&self) -> &[Translation] {
         &self.history
+    }
+    fn history_mut(&mut self) -> &mut Vec<Translation> {
+        &mut self.history
     }
     fn lang_aliases(&self) -> HashMap<String, String> {
         HashMap::new()

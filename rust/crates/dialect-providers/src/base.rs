@@ -228,6 +228,7 @@ pub trait Provider {
     }
 
     fn history(&self) -> &[Translation];
+    fn history_mut(&mut self) -> &mut Vec<Translation>;
 
     async fn init_trans(&mut self) -> ProviderResult<()> {
         Err(ProviderError::new("Translation is not implemented for this provider"))

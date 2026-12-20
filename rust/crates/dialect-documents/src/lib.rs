@@ -81,6 +81,22 @@ pub struct TextSegment {
 }
 
 impl TextSegment {
+    /// Build a segment explicitly. The loaders use this internally; exposing
+    /// it also lets callers construct fixtures for differential tests.
+    pub fn new(
+        text: impl Into<String>,
+        prefix: impl Into<String>,
+        suffix: impl Into<String>,
+        slot: Slot,
+    ) -> Self {
+        Self {
+            text: text.into(),
+            prefix: prefix.into(),
+            suffix: suffix.into(),
+            slot,
+        }
+    }
+
     /// Rebuild the value to store for a translation of `value`.
     pub(crate) fn decorate(&self, value: &str) -> String {
         format!("{}{}{}", self.prefix, value, self.suffix)
