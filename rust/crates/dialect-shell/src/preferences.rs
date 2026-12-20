@@ -67,6 +67,10 @@ mod dialog_imp {
         type ParentType = libadwaita::PreferencesDialog;
 
         fn class_init(klass: &mut Self::Class) {
+            // preferences.ui looks up ProviderObject in the ComboRow expressions.
+            // GObject types register lazily, so force registration before the
+            // template builder tries to resolve the type.
+            crate::models::ProviderObject::static_type();
             klass.bind_template();
             klass.bind_template_callbacks();
         }
@@ -90,7 +94,7 @@ mod dialog_imp {
         }
 
         #[template_callback(function)]
-        fn is_not_true(_widget: &gtk4::Widget, boolean: bool) -> bool {
+        fn is_not_true(boolean: bool) -> bool {
             !boolean
         }
 
@@ -626,5 +630,27 @@ impl ProviderPreferences {
             page.imp().provider.replace(Some(provider));
             page.set_busy(false, &page.imp().key_stack);
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn preferences_template_builds_with_provider_objects() {
+        if gtk4::init().is_err() {
+            // Headless environments without a display can skip this UI test.
+            return;
+        }
+        crate::settings::ensure_schema_env();
+        gio::resources_register_include!("dialect.gresource").unwrap();
+        let dialog: PreferencesDialog = glib::Object::builder().build();
+        // Constructor succeeding means GTK resolved ProviderObject and all
+        // template children on the preferences page.
+        assert!(!dialog.imp().translator.title().is_empty());
+
+        let page: ProviderPreferences = glib::Object::builder().build();
+        assert!(!page.imp().instance_entry.title().is_empty());
     }
 }

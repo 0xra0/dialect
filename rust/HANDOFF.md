@@ -16,21 +16,26 @@ Branch `rust-port`, latest commit: `Port GTK shell and application layer to Rust
 
 ## Verification
 
-- `cargo test --workspace`: all tests pass (including 12 new shell unit tests and the existing gTTS/document differential tests).
+- `cargo test --workspace`: all tests pass (13 shell unit tests, including a GTK test that builds both `PreferencesDialog` and `ProviderPreferences` under Xvfb, plus the existing gTTS/document differential tests). The GTK test is skipped when no display is available.
 - `cargo build -p dialect-shell`: clean build.
 - `cargo clippy --workspace --all-targets`: no errors; remaining warnings are style/deprecation only.
 - `./target/debug/dialect --help` prints the expected CLI options.
 - `xvfb-run -a ./target/debug/dialect --text hello --src en --dest uk` runs without crashes or GTK template errors (killed by timeout, as expected for a GUI app).
+- User screenshots from a real display confirm the main window renders correctly: two panes, header language selectors/navigation/menu, text entry, clear/copy/speech buttons, language dropdown with search and recent entries, About dialog, file chooser and toast/error feedback. Translation of a short test string failed only because no provider backend was configured.
+
+## Preferences-dialog crash found and fixed
+
+The user screenshots showed `Invalid type 'ProviderObject'` while building `DialectPreferencesDialog`. Fixed by registering `ProviderObject` in `class_init`, renaming its GType to `ProviderObject` to match `preferences.ui`, and correcting the `is_not_true` function-callback signature. Both preferences templates now build in a dedicated GTK test.
 
 ## Known gaps / next steps
 
-1. Visual QA is not done: under headless Xvfb the window reports `is_visible=true` but no surface appeared in `xwininfo`, so the screenshot showed the wrong desktop window. Run on a real display and check `window.py`-equivalent layout before calling the UI pixel-faithful.
-2. `dialect/shortcuts.py` / `shortcuts.blp` are compiled as resources but not wired as a shortcuts window action.
-3. Spell checking is set up from libspelling, but the selected spelling language is created fresh in `pick_spell_checking_language` instead of retaining the checker; keep one checker on the window.
-4. GStreamer bus watch from Python (`_on_gst_message`) is not connected; playback reset currently relies on the tick callback only.
-5. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
-6. `ProviderPreferences` API-usage level bar (`api_usage_group`, `_load_api_usage`) is in the template but still unpopulated.
-7. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
+1. `dialect/shortcuts.py` / `shortcuts.blp` are compiled as resources but not wired as a shortcuts window action.
+2. Spell checking is set up from libspelling, but the selected spelling language is created fresh in `pick_spell_checking_language` instead of retaining the checker; keep one checker on the window.
+3. GStreamer bus watch from Python (`_on_gst_message`) is not connected; playback reset currently relies on the tick callback only.
+4. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
+5. `ProviderPreferences` API-usage level bar (`api_usage_group`, `_load_api_usage`) is in the template but still unpopulated.
+6. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
+7. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
 
 ## Useful commands
 

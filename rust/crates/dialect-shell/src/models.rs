@@ -31,7 +31,7 @@ mod lang_object {
 
     #[glib::object_subclass]
     impl ObjectSubclass for LangObject {
-        const NAME: &'static str = "DialectLangObject";
+        const NAME: &'static str = "LangObject";
         type Type = super::LangObject;
     }
 
@@ -144,7 +144,7 @@ mod provider_object {
 
     #[glib::object_subclass]
     impl ObjectSubclass for ProviderObject {
-        const NAME: &'static str = "DialectProviderObject";
+        const NAME: &'static str = "ProviderObject";
         type Type = super::ProviderObject;
     }
 
