@@ -16,7 +16,7 @@ Branch `rust-port`, latest commit: `Port GTK shell and application layer to Rust
 
 ## Verification
 
-- `cargo test --workspace`: all tests pass (13 shell unit tests, including a GTK test that builds both `PreferencesDialog` and `ProviderPreferences` under Xvfb, plus the existing gTTS/document differential tests). The GTK test is skipped when no display is available.
+- `cargo test --workspace`: all tests pass (14 shell unit tests, including a GTK test that builds both `PreferencesDialog` and `ProviderPreferences` under Xvfb, plus the existing gTTS/document differential tests). The GTK test is skipped when no display is available.
 - `cargo build -p dialect-shell`: clean build.
 - `cargo clippy --workspace --all-targets`: no errors; remaining warnings are style/deprecation only.
 - `./target/debug/dialect --help` prints the expected CLI options.
@@ -27,15 +27,21 @@ Branch `rust-port`, latest commit: `Port GTK shell and application layer to Rust
 
 The user screenshots showed `Invalid type 'ProviderObject'` while building `DialectPreferencesDialog`. Fixed by registering `ProviderObject` in `class_init`, renaming its GType to `ProviderObject` to match `preferences.ui`, and correcting the `is_not_true` function-callback signature. Both preferences templates now build in a dedicated GTK test.
 
+## Continued parity work
+
+- Added `shortcuts.rs`: the GTK4 Rust bindings cannot subclass `ShortcutsWindow`, so the `shortcuts.blp` tree is constructed with the public `ShortcutsSection`/`Group`/`Shortcut` API. `win.show-help-overlay` presents it, and the Translate row visibility/accelerator follow `live-translation` and `translate-accel` like `shortcuts.py`.
+- The spell checker and its `TextBufferAdapter` are retained on the window; `pick_spell_checking_language` reuses the stored checker.
+- GStreamer `playbin` is created during window setup and a local bus watch resets speech state on EOS/error.
+- Provider preferences now populate the character-usage level bar and label from `api_char_usage()`.
+- Enabled the gtk4 `v4_14` feature for the Shortcuts* APIs.
+
 ## Known gaps / next steps
 
-1. `dialect/shortcuts.py` / `shortcuts.blp` are compiled as resources but not wired as a shortcuts window action.
-2. Spell checking is set up from libspelling, but the selected spelling language is created fresh in `pick_spell_checking_language` instead of retaining the checker; keep one checker on the window.
-3. GStreamer bus watch from Python (`_on_gst_message`) is not connected; playback reset currently relies on the tick callback only.
-4. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
-5. `ProviderPreferences` API-usage level bar (`api_usage_group`, `_load_api_usage`) is in the template but still unpopulated.
-6. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
-7. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
+1. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
+2. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
+3. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
+4. Search-provider/desktop integration and Meson packaging still target the Python entry point; wire the Rust binary when it is ready to replace the app.
+5. Run one more real-display pass over Preferences subpages, shortcuts, document translation and TTS playback; screenshots so far covered the main window, language selector, About dialog, file chooser and toasts.
 
 ## Useful commands
 

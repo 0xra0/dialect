@@ -485,10 +485,40 @@ impl ProviderPreferences {
                 .bind("thinking", &*imp.thinking_switch, "active")
                 .build();
         }
+        let supports_api_usage = provider.supports_api_usage();
         *imp.provider.borrow_mut() = Some(provider);
+
+        if supports_api_usage {
+            page.load_api_usage();
+        }
 
         let _ = window;
         page
+    }
+
+    /// Port of `ProviderPreferences._load_api_usage`.
+    fn load_api_usage(&self) {
+        let page = self.clone();
+        glib::spawn_future_local(async move {
+            let imp = page.imp();
+            let mut provider = match imp.provider.borrow_mut().take() {
+                Some(provider) => provider,
+                None => return,
+            };
+            let result = provider.api_char_usage().await;
+            imp.provider.replace(Some(provider));
+
+            match result {
+                Ok((usage, limit)) if limit > 0 => {
+                    imp.api_usage.set_value(usage as f64 / limit as f64);
+                    imp.api_usage_label
+                        .set_label(&format!("{usage} of {limit} characters"));
+                    imp.api_usage_group.set_visible(true);
+                }
+                Ok(_) => log::warn!("Provider returned a non-positive character limit"),
+                Err(err) => log::error!("{err}"),
+            }
+        });
     }
 
     fn toast(&self, message: &str) {

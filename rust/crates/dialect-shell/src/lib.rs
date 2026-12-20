@@ -9,6 +9,7 @@ pub mod document_flow;
 pub mod models;
 pub mod preferences;
 pub mod settings;
+pub mod shortcuts;
 pub mod widgets;
 pub mod window;
 pub mod utils;

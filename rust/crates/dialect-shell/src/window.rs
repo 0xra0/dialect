@@ -128,6 +128,9 @@ mod imp {
         pub current_speech: RefCell<Option<OngoingSpeech>>,
         pub speech_loading: Cell<bool>,
         pub player: RefCell<Option<gstreamer::Element>>,
+        pub bus_watch: RefCell<Option<gstreamer::bus::BusWatchGuard>>,
+        pub spell_checker: RefCell<Option<libspelling::Checker>>,
+        pub spell_adapter: RefCell<Option<libspelling::TextBufferAdapter>>,
 
         pub src_lang_model: LanguageList,
         pub src_recent_lang_model: LanguageList,
@@ -224,6 +227,7 @@ impl DialectWindow {
         self.setup_actions();
         self.setup_selectors();
         self.setup_translation();
+        self.setup_player();
         self.setup_spell_checking();
 
         self.load_translator();
@@ -263,7 +267,7 @@ impl DialectWindow {
         }
         for name in [
             "switch", "from", "to", "font-size-inc", "font-size-dec", "paste",
-            "suggest-ok", "suggest-cancel", "translate-file",
+            "suggest-ok", "suggest-cancel", "translate-file", "show-help-overlay",
         ] {
             self.add_action(&gio::SimpleAction::new(name, None));
         }
@@ -288,6 +292,10 @@ impl DialectWindow {
         self.connect_action("suggest-cancel", |window| window.on_suggest_cancel());
         self.connect_action("translation", |window| window.on_translation());
         self.connect_action("translate-file", |window| window.on_translate_file_action());
+        self.connect_action("show-help-overlay", |window| {
+            let shortcuts = crate::shortcuts::ShortcutsWindow::new();
+            shortcuts.show_for(window.upcast_ref());
+        });
     }
 
     fn connect_action<F>(&self, name: &str, callback: F)
@@ -309,6 +317,36 @@ impl DialectWindow {
                 simple.set_enabled(enabled);
             }
         }
+    }
+
+    fn setup_player(&self) {
+        let player = match gstreamer::ElementFactory::make("playbin").name("player").build() {
+            Ok(player) => player,
+            Err(err) => {
+                log::warn!("Text-to-speech playback unavailable: {err}");
+                return;
+            }
+        };
+        if let Some(bus) = player.bus() {
+            let window = self.downgrade();
+            match bus.add_watch_local(move |_bus, message| {
+                match message.type_() {
+                    gstreamer::MessageType::Eos => {}
+                    gstreamer::MessageType::Error => {
+                        log::warn!("Error while playing speech: {:?}", message.structure());
+                    }
+                    _ => return glib::ControlFlow::Continue,
+                }
+                if let Some(window) = window.upgrade() {
+                    window.speech_reset(true);
+                }
+                glib::ControlFlow::Continue
+            }) {
+                Ok(guard) => *self.imp().bus_watch.borrow_mut() = Some(guard),
+                Err(err) => log::warn!("Could not watch playback bus: {err}"),
+            }
+        }
+        self.imp().player.replace(Some(player));
     }
 
     fn setup_selectors(&self) {
@@ -380,6 +418,8 @@ impl DialectWindow {
             }
         }
         *self.imp().spell_checker_languages.borrow_mut() = supported;
+        *self.imp().spell_checker.borrow_mut() = Some(checker);
+        *self.imp().spell_adapter.borrow_mut() = Some(adapter);
     }
 
     fn src_buffer(&self) -> gtk4::TextBuffer {
@@ -1248,7 +1288,9 @@ impl DialectWindow {
             }
         };
         drop(supported);
-        let checker = libspelling::Checker::default();
+        let Some(checker) = self.imp().spell_checker.borrow().as_ref().cloned() else {
+            return;
+        };
         checker.set_language(&selected);
     }
 
