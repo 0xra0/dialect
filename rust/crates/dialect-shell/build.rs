@@ -42,12 +42,18 @@ fn main() {
     let dialect_dir = repo.join("dialect");
     let data_dir = repo.join("data");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    // Meson passes these for the selected profile. Plain Cargo builds keep the
+    // release id and workspace version.
+    let app_id = env::var("DIALECT_APP_ID").unwrap_or_else(|_| "app.drey.Dialect".to_string());
+    let profile = env::var("DIALECT_PROFILE").unwrap_or_default();
+    let version = env::var("DIALECT_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
     let stage = out_dir.join("resources");
     let schema_dir = out_dir.join("schemas");
 
     let _ = fs::remove_dir_all(&stage);
     fs::create_dir_all(stage.join("widgets")).unwrap();
     fs::create_dir_all(stage.join("icons")).unwrap();
+    let _ = fs::remove_dir_all(&schema_dir);
     fs::create_dir_all(&schema_dir).unwrap();
 
     // Blueprint sources.
@@ -77,7 +83,7 @@ fn main() {
 
     // Metainfo/appdata embedded for AdwAboutDialog.new_from_appdata.
     let metainfo_src = fs::read_to_string(data_dir.join("app.drey.Dialect.metainfo.xml.in.in")).unwrap();
-    let metainfo = metainfo_src.replace("@app-id@", "app.drey.Dialect");
+    let metainfo = metainfo_src.replace("@app-id@", &app_id);
     fs::write(stage.join("appdata.xml"), metainfo).unwrap();
 
     let gresource_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -112,8 +118,8 @@ fn main() {
 
     // GSettings schema, configured exactly like data/meson.build does.
     let schema_src = fs::read_to_string(data_dir.join("app.drey.Dialect.gschema.xml.in")).unwrap();
-    let schema = schema_src.replace("@app-id@", "app.drey.Dialect");
-    let schema_path = schema_dir.join("app.drey.Dialect.gschema.xml");
+    let schema = schema_src.replace("@app-id@", &app_id);
+    let schema_path = schema_dir.join(format!("{app_id}.gschema.xml"));
     fs::write(&schema_path, schema).unwrap();
     let mut cmd = Command::new("glib-compile-schemas");
     cmd.arg("--targetdir").arg(&schema_dir);
@@ -122,6 +128,12 @@ fn main() {
 
     println!("cargo:rustc-env=DIALECT_GRESOURCE={}", gresource.display());
     println!("cargo:rustc-env=DIALECT_SCHEMA_DIR={}", schema_dir.display());
+    println!("cargo:rustc-env=DIALECT_APP_ID={app_id}");
+    println!("cargo:rustc-env=DIALECT_PROFILE={profile}");
+    println!("cargo:rustc-env=DIALECT_VERSION={version}");
+    println!("cargo:rerun-if-env-changed=DIALECT_APP_ID");
+    println!("cargo:rerun-if-env-changed=DIALECT_PROFILE");
+    println!("cargo:rerun-if-env-changed=DIALECT_VERSION");
     println!("cargo:rerun-if-changed={}", dialect_dir.join("preferences.ui").display());
     println!("cargo:rerun-if-changed={}", dialect_dir.join("style.css").display());
     println!("cargo:rerun-if-changed={}", dialect_dir.join("style-dark.css").display());

@@ -6,13 +6,13 @@
 //! Port of `dialect/define.in` constants used by the shell.
 
 /// Application id used for GSettings, resources and the D-Bus name.
-pub const APP_ID: &str = "app.drey.Dialect";
-/// Development profile marker set by Meson. Rust builds use the release id.
-pub const PROFILE: &str = "";
+pub const APP_ID: &str = env!("DIALECT_APP_ID");
+/// Development profile marker set by Meson (`"Devel"` or `""`).
+pub const PROFILE: &str = env!("DIALECT_PROFILE");
 /// Resource prefix compiled by `build.rs`.
 pub const RES_PATH: &str = "/app/drey/Dialect";
-/// Application version from the workspace package.
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Application version from the workspace package (or Meson profile suffix).
+pub const VERSION: &str = env!("DIALECT_VERSION");
 
 /// Number of translations kept in history (`TRANS_NUMBER`).
 pub const TRANS_NUMBER: usize = 10;

@@ -1833,14 +1833,6 @@ mod tests {
     use dialect_providers::modules::google::GoogleProvider;
 
     fn test_window() -> Option<DialectWindow> {
-        if gtk4::init().is_err() {
-            return None;
-        }
-        crate::settings::ensure_schema_env();
-        static RESOURCES: std::sync::Once = std::sync::Once::new();
-        RESOURCES.call_once(|| {
-            gio::resources_register_include!("dialect.gresource").unwrap();
-        });
         let _ = gstreamer::init();
         let app = gtk4::Application::new(Some("app.drey.Dialect.Tests"), gio::ApplicationFlags::default());
         Some(DialectWindow::new(&app))
@@ -1848,48 +1840,54 @@ mod tests {
 
     #[test]
     fn translation_is_queued_while_provider_is_in_flight() {
-        let Some(window) = test_window() else { return };
-        let imp = window.imp();
-        // Simulate an in-flight request: the provider slot is empty and the
-        // loading flag is set. A second keystroke must land in next_translation.
-        imp.translator.replace(None);
-        imp.translation_loading.set(true);
-        imp.src_text.buffer().set_text("Привіт як справи?");
+        crate::test_support::with_gtk(|| {
+            let Some(window) = test_window() else { return };
+            let imp = window.imp();
+            // Simulate an in-flight request: the provider slot is empty and the
+            // loading flag is set. A second keystroke must land in next_translation.
+            imp.translator.replace(None);
+            imp.translation_loading.set(true);
+            imp.src_text.buffer().set_text("Привіт як справи?");
 
-        window.on_translation();
+            window.on_translation();
 
-        let queued = imp.next_translation.borrow().as_ref().map(|request| request.text.clone());
-        assert_eq!(queued.as_deref(), Some("Привіт як справи?"));
+            let queued = imp.next_translation.borrow().as_ref().map(|request| request.text.clone());
+            assert_eq!(queued.as_deref(), Some("Привіт як справи?"));
+        });
     }
 
     #[test]
     fn tts_player_and_bus_watch_are_wired() {
-        let Some(window) = test_window() else { return };
-        assert!(window.imp().player.borrow().is_some());
-        assert!(window.imp().bus_watch.borrow().is_some());
+        crate::test_support::with_gtk(|| {
+            let Some(window) = test_window() else { return };
+            assert!(window.imp().player.borrow().is_some());
+            assert!(window.imp().bus_watch.borrow().is_some());
+        });
     }
 
     #[test]
     fn adding_history_does_not_double_borrow_provider() {
-        let Some(window) = test_window() else { return };
-        window.imp().translator.replace(Some(AnyProvider::Google(GoogleProvider::new())));
-        let translation = Translation {
-            text: "Hello".to_string(),
-            original: TranslationRequest::new("Привіт", "uk", "en"),
-            detected: None,
-            mistakes: None,
-            pronunciation: Default::default(),
-        };
+        crate::test_support::with_gtk(|| {
+            let Some(window) = test_window() else { return };
+            window.imp().translator.replace(Some(AnyProvider::Google(GoogleProvider::new())));
+            let translation = Translation {
+                text: "Hello".to_string(),
+                original: TranslationRequest::new("Привіт", "uk", "en"),
+                detected: None,
+                mistakes: None,
+                pronunciation: Default::default(),
+            };
 
-        window.add_history_entry(translation);
+            window.add_history_entry(translation);
 
-        let history_len = window
-            .imp()
-            .translator
-            .borrow()
-            .as_ref()
-            .map(|provider| provider.history().len())
-            .unwrap_or(0);
-        assert_eq!(history_len, 1);
+            let history_len = window
+                .imp()
+                .translator
+                .borrow()
+                .as_ref()
+                .map(|provider| provider.history().len())
+                .unwrap_or(0);
+            assert_eq!(history_len, 1);
+        });
     }
 }

@@ -48,17 +48,18 @@ Added two window tests covering the in-flight queue path and history insertion (
 ## Packaging and QA added
 
 - Meson option `-Duse_rust_binary=true` builds and installs the Rust binary via `rust/meson.build`; default builds still install the Python app. Verified with `meson setup`, `ninja rust/dialect` and `DESTDIR` install (binary lands in `bindir` alongside desktop/metainfo/schema files). Cargo release build is used for installs.
+- Development profile is parameterized end to end: Meson passes `DIALECT_APP_ID`, `DIALECT_PROFILE` and `DIALECT_VERSION` to Cargo build scripts; `dialect-shell` and `dialect-providers` embed the selected id. Verified `-Dprofile=development -Duse_rust_binary=true` builds and installs `.Devel` desktop/service/schema/metainfo files, and the installed Devel binary starts cleanly under Xvfb. Plain Cargo builds still default to `app.drey.Dialect`.
 - `README.md` documents both the Meson option and plain Cargo workflow.
 - `document_flow` gained a small `DocumentTranslator` trait; async tests now verify chunked segment translation, Strata marker batching and the one-request-per-segment fallback with a deterministic mock.
 - Window test asserts the GStreamer `playbin` and local bus watch are wired.
+- GTK template tests now run through a single dedicated GTK thread (`test_support::with_gtk`), avoiding the GTK single-thread initialization race when `cargo test` runs tests in parallel. They skip cleanly if GTK cannot initialize (no display).
 
 ## Known gaps / next steps
 
 1. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
 2. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
 3. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
-4. The Meson Rust option uses the base application id `app.drey.Dialect` even for development profiles; parameterise `build.rs`/`defines.rs` if Devel branding matters.
-5. Run one more real-display pass over Preferences subpages, shortcuts, document translation and TTS playback; screenshots so far covered the main window, language selector, About dialog, file chooser and toasts.
+4. Run one more real-display pass over Preferences subpages, shortcuts, document translation and TTS playback; screenshots so far covered the main window, language selector, About dialog, file chooser and toasts.
 
 ## Useful commands
 

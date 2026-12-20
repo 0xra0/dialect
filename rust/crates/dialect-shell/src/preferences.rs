@@ -669,18 +669,13 @@ mod tests {
 
     #[test]
     fn preferences_template_builds_with_provider_objects() {
-        if gtk4::init().is_err() {
-            // Headless environments without a display can skip this UI test.
-            return;
-        }
-        crate::settings::ensure_schema_env();
-        gio::resources_register_include!("dialect.gresource").unwrap();
-        let dialog: PreferencesDialog = glib::Object::builder().build();
-        // Constructor succeeding means GTK resolved ProviderObject and all
-        // template children on the preferences page.
-        assert!(!dialog.imp().translator.title().is_empty());
+        crate::test_support::with_gtk(|| {
+            let dialog: PreferencesDialog = glib::Object::builder().build();
+            assert!(!dialog.imp().translator.title().is_empty());
 
-        let page: ProviderPreferences = glib::Object::builder().build();
-        assert!(!page.imp().instance_entry.title().is_empty());
+            let page: ProviderPreferences = glib::Object::builder().build();
+            assert!(!page.imp().instance_entry.title().is_empty());
+        });
     }
+
 }

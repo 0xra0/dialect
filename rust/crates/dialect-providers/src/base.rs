@@ -15,7 +15,7 @@ use crate::languages::{lang_alias, LANG_ALIASES};
 use crate::settings::ProviderSettings;
 use dialect_session::{ProviderError, RequestError};
 
-pub const APP_ID: &str = "app.drey.Dialect";
+pub const APP_ID: &str = env!("DIALECT_APP_ID");
 
 /// `ProviderCapability` flag set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

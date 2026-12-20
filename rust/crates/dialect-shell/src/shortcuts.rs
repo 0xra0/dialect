@@ -168,10 +168,9 @@ mod tests {
 
     #[test]
     fn shortcuts_window_builds() {
-        if gtk4::init().is_err() {
-            return;
-        }
-        let window = ShortcutsWindow::new();
-        window.widget.set_title(Some("Dialect Shortcuts"));
+        crate::test_support::with_gtk(|| {
+            let window = ShortcutsWindow::new();
+            window.widget.set_title(Some("Dialect Shortcuts"));
+        });
     }
 }
