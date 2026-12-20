@@ -21,6 +21,7 @@ Branch `rust-port`, latest commit: `Port GTK shell and application layer to Rust
 - `cargo clippy --workspace --all-targets`: no errors; remaining warnings are style/deprecation only.
 - `./target/debug/dialect --help` prints the expected CLI options.
 - `xvfb-run -a ./target/debug/dialect --text hello --src en --dest uk` runs without crashes or GTK template errors (killed by timeout, as expected for a GUI app).
+- Real Strata server retest after the borrow fixes: Ukrainian → English translation works, including punctuation and digits (`Текст! приклад! тест 1-2-3-4` → `Text! example! test 1-2-3-4`). No crash on follow-up input.
 - User screenshots from a real display confirm the main window renders correctly: two panes, header language selectors/navigation/menu, text entry, clear/copy/speech buttons, language dropdown with search and recent entries, About dialog, file chooser and toast/error feedback. Translation of a short test string failed only because no provider backend was configured.
 
 ## Preferences-dialog crash found and fixed
