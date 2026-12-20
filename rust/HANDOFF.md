@@ -69,6 +69,19 @@ Added two window tests covering the in-flight queue path and history insertion (
 - `models::gettext`/`pgettext` now implement Python's `dialect` → `dialect-cldr-langs` fallback chain, including `dpgettext2` contexts for language names and shortcuts.
 - Verified with Ukrainian catalogs: disabled search-provider result translates to `Перекладіть «hello world» за допомогою Google`, and a guarded locale test checks both `gettext` and `pgettext` fallback (`Скопіювати`, `українська`).
 
+## Full verification pass (no real Strata translation)
+
+- `cargo test --workspace` (under Xvfb with `GDK_BACKEND=x11`): 46 tests pass — 16 documents, 5 providers, 25 shell; no failures.
+- Headless run (`env -u DISPLAY cargo test -p dialect-shell --lib`): 25 tests pass; GTK-dependent tests skip cleanly.
+- Locale test with compiled Ukrainian catalogs: `gettext` and `pgettext` fallback verified.
+- `cargo clippy --workspace --all-targets`: no errors.
+- Meson: default Python build compiles; Rust default release build/install produces both binaries, search-provider files and metainfo/schema; Rust Devel configure/build/install produces `.Devel` ids and installed binaries start cleanly under Xvfb.
+- Installed CLI `--help` lists all options; both default and Devel Xvfb smoke runs start without crashes.
+- D-Bus search provider: disabled search path, `GetSubsearchResultSet`, `GetResultMetas`, clipboard `ActivateResult`, `LaunchSearch` (fake sibling binary captured `--text hello world`), and live translation path against a local fake OpenAI-compatible HTTP server (Strata) all pass.
+- Document formats: roundtrip tests for plain, JSON, CSV, TSV, key-value, HTML, XML, SRT, DOCX, ODT and EPUB; `document_flow` end-to-end translation+saving verified for JSON and CSV; Strata batching/fallback verified with a mock.
+- TTS: `playbin` and local bus watch wiring asserted; speech button `ready/loading/error/progress` tooltip states tested. Real audio output and network TTS were not exercised.
+- Real Strata translation was intentionally skipped per request (requires running the Strata server).
+
 ## Known gaps / next steps
 
 1. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).

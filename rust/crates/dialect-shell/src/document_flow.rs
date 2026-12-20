@@ -303,4 +303,57 @@ mod async_tests {
             assert_eq!(mock.calls.len(), 3);
         });
     }
+    #[test]
+    fn document_flow_translates_and_saves_json_and_csv() {
+        futures_executor::block_on(async {
+            let dir = std::env::temp_dir().join(format!(
+                "dialect-shell-docflow-{}",
+                std::process::id()
+            ));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(&dir).unwrap();
+
+            for (filename, contents, output_name, expected_check) in [
+                (
+                    "data.json",
+                    r#"{"title":"hello","count":2}"#,
+                    "out.json",
+                    Box::new(|saved: &str| {
+                        let value: serde_json::Value = serde_json::from_str(saved).unwrap();
+                        assert_eq!(value["title"], "HELLO");
+                        assert_eq!(value["count"], 2);
+                    }) as Box<dyn Fn(&str)>,
+                ),
+                (
+                    "table.csv",
+                    "name,note\nalpha,hello\n",
+                    "out.csv",
+                    Box::new(|saved: &str| {
+                        assert!(saved.contains("ALPHA,HELLO"), "saved={saved:?}");
+                    }) as Box<dyn Fn(&str)>,
+                ),
+            ] {
+                let source = dir.join(filename);
+                std::fs::write(&source, contents).unwrap();
+                let mut document = dialect_documents::load_document(&source).unwrap();
+                let mut mock = MockTranslator::new();
+
+                for index in 0..document.segments.len() {
+                    let text = document.segments[index].text.clone();
+                    let translated =
+                        translate_document_text(&mut mock, &text, "uk", "en", 5000)
+                            .await
+                            .unwrap();
+                    document.apply(index, &translated);
+                }
+
+                let output = dir.join(output_name);
+                document.save(&output).unwrap();
+                let saved = std::fs::read_to_string(&output).unwrap();
+                expected_check(&saved);
+            }
+            let _ = std::fs::remove_dir_all(&dir);
+        });
+    }
+
 }

@@ -1890,4 +1890,20 @@ mod tests {
             assert_eq!(history_len, 1);
         });
     }
+    #[test]
+    fn speech_button_states_update_tooltips() {
+        crate::test_support::with_gtk(|| {
+            let Some(window) = test_window() else { return };
+            let button = window.imp().src_speech_btn.clone();
+            button.ready();
+            assert_eq!(button.tooltip_text().as_deref(), Some("Listen"));
+            button.loading();
+            assert_eq!(button.tooltip_text().as_deref(), Some("Loading…"));
+            button.error("failed");
+            assert_eq!(button.tooltip_text().as_deref(), Some("failed"));
+            button.progress(0.5);
+            assert_eq!(button.tooltip_text().as_deref(), Some("Cancel Audio"));
+        });
+    }
+
 }
