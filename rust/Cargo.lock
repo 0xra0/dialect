@@ -356,6 +356,7 @@ dependencies = [
  "gstreamer",
  "gtk4",
  "libadwaita",
+ "libc",
  "libspelling",
  "log",
  "pango",

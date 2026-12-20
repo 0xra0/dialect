@@ -47,6 +47,7 @@ fn main() {
     let app_id = env::var("DIALECT_APP_ID").unwrap_or_else(|_| "app.drey.Dialect".to_string());
     let profile = env::var("DIALECT_PROFILE").unwrap_or_default();
     let version = env::var("DIALECT_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string());
+    let localedir = env::var("DIALECT_LOCALEDIR").unwrap_or_default();
     let stage = out_dir.join("resources");
     let schema_dir = out_dir.join("schemas");
 
@@ -131,6 +132,8 @@ fn main() {
     println!("cargo:rustc-env=DIALECT_APP_ID={app_id}");
     println!("cargo:rustc-env=DIALECT_PROFILE={profile}");
     println!("cargo:rustc-env=DIALECT_VERSION={version}");
+    println!("cargo:rustc-env=DIALECT_LOCALEDIR={localedir}");
+    println!("cargo:rerun-if-env-changed=DIALECT_LOCALEDIR");
     println!("cargo:rerun-if-env-changed=DIALECT_APP_ID");
     println!("cargo:rerun-if-env-changed=DIALECT_PROFILE");
     println!("cargo:rerun-if-env-changed=DIALECT_VERSION");

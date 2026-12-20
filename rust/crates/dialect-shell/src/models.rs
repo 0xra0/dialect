@@ -113,18 +113,34 @@ impl Default for LanguageList {
     }
 }
 
-/// UI-only gettext wrapper. Translations are handled by GTK's gettext domain
-/// at runtime; keeping the call in one place makes the fallback explicit.
+/// `gettext` with the Python launcher's `dialect` → `dialect-cldr-langs`
+/// fallback chain.
 pub fn gettext(msgid: &str) -> String {
-    glib::dgettext(None, msgid).to_string()
+    let ui = glib::dgettext(Some("dialect"), msgid).to_string();
+    if ui != msgid {
+        return ui;
+    }
+    let fallback = glib::dgettext(Some("dialect-cldr-langs"), msgid).to_string();
+    if fallback != msgid {
+        fallback
+    } else {
+        ui
+    }
 }
 
-/// pgettext variant used by `dialect/languages.py::get_lang_name`.
+/// `pgettext` variant used by `dialect/languages.py::get_lang_name` and the
+/// shortcuts window contexts.
 pub fn pgettext(context: &str, msgid: &str) -> String {
-    {
-    let _ = context;
-    glib::dgettext(None, msgid).to_string()
-}
+    let ui = glib::dpgettext2(Some("dialect"), context, msgid).to_string();
+    if ui != msgid {
+        return ui;
+    }
+    let fallback = glib::dpgettext2(Some("dialect-cldr-langs"), context, msgid).to_string();
+    if fallback != msgid {
+        fallback
+    } else {
+        ui
+    }
 }
 
 /// `ProviderObject`. A `None` factory is the `Disabled` entry inserted by
@@ -268,4 +284,16 @@ mod tests {
         let with_disabled = ProviderList::new("tts", true);
         assert_eq!(with_disabled.item(0).unwrap().name(), "");
     }
+
+    #[test]
+    fn locale_catalogs_are_bound_when_test_env_is_set() {
+        let Ok(dir) = std::env::var("DIALECT_TEST_LOCALE_DIR") else {
+            return;
+        };
+        std::env::set_var("DIALECT_LOCALEDIR", dir);
+        crate::locale::init();
+        assert_eq!(gettext("Copy"), "Скопіювати");
+        assert_eq!(pgettext("uk", "Ukrainian"), "українська");
+    }
+
 }

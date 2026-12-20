@@ -489,6 +489,7 @@ impl Default for SearchProviderApplication {
 
 /// Entry point for the `dialect-search-provider` binary.
 pub fn run() -> glib::ExitCode {
+    crate::locale::init();
     let app = SearchProviderApplication::new();
     app.run()
 }

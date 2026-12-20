@@ -1,7 +1,7 @@
 project(
   'dialect',
   version: '2.6.1',
-  meson_version: '>= 0.59.0',
+  meson_version: '>= 0.60.0',
   default_options: [
     'warning_level=2',
   ],

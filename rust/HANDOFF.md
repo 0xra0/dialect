@@ -62,13 +62,19 @@ Added two window tests covering the in-flight queue path and history insertion (
 - Meson's Rust option now builds/installs both `dialect` and `dialect-search-provider`, plus the `.SearchProvider.ini` and D-Bus `.SearchProvider.service` files (default and `.Devel` ids verified by configure).
 - Verified the service with `dbus-run-session` + `gdbus`: `GetInitialResultSet`, `GetSubsearchResultSet`, `GetResultMetas`, and `ActivateResult` for a clipboard id.
 
+## Locale / gettext
+
+- Added `locale.rs`: initializes the C locale, binds `dialect` and `dialect-cldr-langs` gettext domains, sets UTF-8 codeset and the default `dialect` text domain. Called by both the shell binary and `dialect-search-provider`.
+- Meson passes `DIALECT_LOCALEDIR`; plain Cargo builds resolve `<prefix>/share/locale` next to the binary or the usual system paths, with a runtime `DIALECT_LOCALEDIR` override.
+- `models::gettext`/`pgettext` now implement Python's `dialect` → `dialect-cldr-langs` fallback chain, including `dpgettext2` contexts for language names and shortcuts.
+- Verified with Ukrainian catalogs: disabled search-provider result translates to `Перекладіть «hello world» за допомогою Google`, and a guarded locale test checks both `gettext` and `pgettext` fallback (`Скопіювати`, `українська`).
+
 ## Known gaps / next steps
 
 1. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
 2. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
 3. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
 4. Run one more real-display pass over Preferences subpages, shortcuts, document translation and TTS playback; screenshots so far covered the main window, language selector, About dialog, file chooser and toasts.
-5. The Rust shell does not yet initialize the gettext domain/locale in the launcher the way `dialect/dialect.in` does, so translated UI strings still fall back to msgid.
 
 ## Useful commands
 

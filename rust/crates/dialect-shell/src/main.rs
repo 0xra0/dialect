@@ -9,6 +9,7 @@ use dialect_shell::app::DialectApplication;
 use dialect_shell::settings::ensure_schema_env;
 
 fn main() -> glib::ExitCode {
+    dialect_shell::locale::init();
     ensure_schema_env();
     gio::resources_register_include!("dialect.gresource")
         .expect("failed to register compiled GTK resources");

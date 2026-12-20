@@ -6,6 +6,7 @@
 pub mod app;
 pub mod defines;
 pub mod document_flow;
+pub mod locale;
 pub mod models;
 pub mod preferences;
 pub mod search_provider;
