@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Differential check of the pure document helpers against `documents.py`.
-//! Fixtures are produced by `rust/crates/dialect-shell/tools/gen_document_fixture.py`.
+//! Fixtures were produced from the original Python implementation before the
+//! Python tree was removed.
 
 use dialect_documents::{split_for_translation, supported_extensions, translated_filename};
 use std::path::Path;

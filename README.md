@@ -59,72 +59,46 @@ sudo apt-get install dialect
 
 ## Building
 
+This repository now contains only the Rust implementation. The GTK UI definitions
+(Blueprint files, `preferences.ui`, CSS and icons) live in `ui/` and are compiled
+into the binary by `build.rs`.
+
 ### Requirements
 
-- Python 3 (>=3.10) `python`
-- PyGObject (>=3.51.0) `python-gobject`
+- Rust toolchain and Cargo
 - GTK4 (>= 4.17.5) `gtk4`
+- GtkSourceView 5 `gtksourceview-5`
 - libadwaita (>= 1.7.0) `libadwaita`
 - libsoup (>= 3.0) `libsoup`
-- libsecret
-- libspelling
+- libsecret `libsecret-1`
+- libspelling `libspelling-1`
 - GStreamer 1.0 `gstreamer`
-- Meson `meson`
-- Ninja `ninja`
-- gTTS `python-gtts`
-- Beautiful Soup `python-beautifulsoup4`
-
-If official packages are not available for any of the python dependencies, you can install them from pip:
-
-```bash
-pip install gtts
-```
+- blueprint-compiler
+- Meson `meson`, Ninja `ninja`
+- gettext tools (`msgfmt`, `xgettext`, `msgmerge`)
 
 ### Building from Git
 
 ```bash
 git clone --recurse-submodules https://github.com/0xra0/dialect.git
 cd dialect
-meson builddir --prefix=/usr/local
+meson setup builddir --prefix=/usr/local
+ninja -C builddir
 sudo ninja -C builddir install
 ```
 
-For testing and development purposes, you may run a local build:
+The Meson build installs the main `dialect` binary, the GNOME Shell search
+provider `dialect-search-provider`, the desktop/metainfo/icon files, GSettings
+schema, D-Bus services and translations. Use `-Dprofile=development` for the
+`.Devel` application id and version suffix.
 
-```bash
-git clone --recurse-submodules https://github.com/0xra0/dialect.git
-cd dialect
-meson builddir
-meson configure builddir -Dprefix=$(pwd)/builddir/testdir
-ninja -C builddir install
-ninja -C builddir run
-```
-
-## Rust shell (experimental)
-
-The GTK shell is also being ported to Rust. It shares the Blueprint UI files,
-CSS, icons and GSettings schema with the Python app.
-
-Build and install it instead of the Python launcher with:
-
-```bash
-meson build-rust --prefix=/usr/local -Duse_rust_binary=true
-ninja -C build-rust
-sudo ninja -C build-rust install
-```
-
-For development, build it directly with Cargo:
+For development, build and test directly with Cargo:
 
 ```bash
 cd rust
 cargo test --workspace
 cargo run -p dialect-shell
 ```
-
-The Rust option honours Meson's `-Dprofile=development` setting as well,
-including the `.Devel` application id, schema id and version suffix, and it
-installs the GNOME Shell search provider as `dialect-search-provider`. The
-default Meson build is unchanged and still installs the Python app.
 
 ## Contributing
 

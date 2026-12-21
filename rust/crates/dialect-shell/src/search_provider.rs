@@ -173,14 +173,12 @@ async fn get_initial_result_set(
     }
 
     let error_id = format!("{ERROR_PREFIX}{text}");
-    if !state.borrow().loaded {
-        if load_translator(&state).await.is_err() {
-            state
-                .borrow_mut()
-                .translations
-                .insert(error_id.clone(), gettext("Failed loading the translation service"));
-            return vec![error_id];
-        }
+    if !state.borrow().loaded && load_translator(&state).await.is_err() {
+        state
+            .borrow_mut()
+            .translations
+            .insert(error_id.clone(), gettext("Failed loading the translation service"));
+        return vec![error_id];
     }
 
     let (src_language, dest_language) = {
@@ -406,8 +404,8 @@ mod imp {
     use super::*;
 
     pub struct SearchProviderApplication {
-        pub state: Rc<RefCell<SearchState>>,
-        pub registration: RefCell<Option<gio::RegistrationId>>,
+        state: Rc<RefCell<SearchState>>,
+        registration: RefCell<Option<gio::RegistrationId>>,
     }
 
     impl Default for SearchProviderApplication {

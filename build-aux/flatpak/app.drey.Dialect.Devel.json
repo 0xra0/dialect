@@ -14,11 +14,12 @@
         "--own-name=app.drey.Dialect.Devel.SearchProvider"
     ],
     "modules": [
-        "pypi-dependencies.json",
         {
             "name": "blueprint",
             "buildsystem": "meson",
-            "cleanup": ["*"],
+            "cleanup": [
+                "*"
+            ],
             "sources": [
                 {
                     "type": "git",
@@ -42,7 +43,9 @@
             "name": "dialect",
             "buildsystem": "meson",
             "run-tests": true,
-            "config-opts": ["-Dprofile=development"],
+            "config-opts": [
+                "-Dprofile=development"
+            ],
             "sources": [
                 {
                     "type": "dir",
@@ -50,5 +53,14 @@
                 }
             ]
         }
-    ]
+    ],
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.rust-stable"
+    ],
+    "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin",
+        "env": {
+            "CARGO_HOME": "/run/build/dialect/cargo"
+        }
+    }
 }

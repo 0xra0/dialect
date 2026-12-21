@@ -25,11 +25,12 @@ pub(crate) mod test_support {
     /// GTK can only be initialized on one thread, while `cargo test` runs each
     /// test on a worker thread. Route every GTK test through one dedicated
     /// thread so all template/widget tests share the same GTK main thread.
-    static GTK: OnceLock<Option<Sender<Box<dyn FnOnce() + Send>>>> = OnceLock::new();
+    type GtkJob = Box<dyn FnOnce() + Send>;
+    static GTK: OnceLock<Option<Sender<GtkJob>>> = OnceLock::new();
 
     fn sender() -> Option<&'static Sender<Box<dyn FnOnce() + Send>>> {
         GTK.get_or_init(|| {
-            let (tx, rx) = channel::<Box<dyn FnOnce() + Send>>();
+            let (tx, rx) = channel::<GtkJob>();
             let (ready_tx, ready_rx) = channel::<bool>();
             std::thread::spawn(move || {
                 let ready = gtk4::init().is_ok();
@@ -52,6 +53,7 @@ pub(crate) mod test_support {
 
     pub fn with_gtk<F: FnOnce() + Send + 'static>(f: F) {
         crate::settings::ensure_schema_env();
+        let _ = gstreamer::init();
         static RESOURCES: std::sync::Once = std::sync::Once::new();
         RESOURCES.call_once(|| {
             gio::resources_register_include!("dialect.gresource").unwrap();

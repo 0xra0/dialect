@@ -1,5 +1,4 @@
-# Build/install the Rust shell instead of the Python launcher.
-# Enabled with: meson setup builddir -Duse_rust_binary=true
+# Rust shell and GNOME Shell search provider.
 
 cargo = find_program('cargo', required: true)
 sh = find_program('sh', required: true)
@@ -13,6 +12,7 @@ dialect_rust = custom_target(
   output: ['dialect', 'dialect-search-provider'],
   console: true,
   build_by_default: true,
+  build_always_stale: true,
   command: [
     sh,
     '-c',
@@ -45,10 +45,7 @@ search_service_dir = join_paths(
 )
 
 configure_file(
-  input: join_paths(
-    meson.current_source_dir(), '..', 'dialect', 'search_provider',
-    'app.drey.Dialect.SearchProvider.ini',
-  ),
+  input: 'app.drey.Dialect.SearchProvider.ini',
   output: '@0@.SearchProvider.ini'.format(application_id),
   configuration: conf,
   install_dir: search_provider_dir,

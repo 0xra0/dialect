@@ -31,6 +31,7 @@ mod imp {
         pub window: RefCell<Option<DialectWindow>>,
         pub argv: RefCell<HashMap<String, String>>,
         pub strata_preload_key: RefCell<Option<(String, String)>>,
+        pub preferences_dialog: RefCell<Option<crate::preferences::PreferencesDialog>>,
     }
 
     #[glib::object_subclass]
@@ -239,6 +240,13 @@ impl DialectApplication {
     fn show_preferences(&self) {
         let Some(window) = self.imp().window.borrow().clone() else { return };
         let dialog = crate::preferences::PreferencesDialog::new(&window);
+        let app_weak = self.downgrade();
+        dialog.connect_closed(move |_| {
+            if let Some(app) = app_weak.upgrade() {
+                *app.imp().preferences_dialog.borrow_mut() = None;
+            }
+        });
+        *self.imp().preferences_dialog.borrow_mut() = Some(dialog.clone());
         libadwaita::prelude::AdwDialogExt::present(&dialog, Some(window.upcast_ref::<gtk4::Widget>()));
     }
 

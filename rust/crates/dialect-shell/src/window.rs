@@ -892,7 +892,7 @@ impl DialectWindow {
         let Some(translation) = p.history().get(imp.current_history.get()) else {
             return false;
         };
-        p.history().len() >= imp.current_history.get() + 1
+        p.history().len() > imp.current_history.get()
             && (translation.original.src == src_language || translation.original.src == "auto")
             && translation.original.dest == dest_language
             && translation.original.text == src_text
@@ -1227,11 +1227,9 @@ impl DialectWindow {
         let dest_code = imp.dest_lang_selector.selected();
         if provider.0 {
             let mut valid = first_exclude(&imp.src_langs.borrow(), &dest_code);
-            if let Some(ref candidate) = valid {
-                valid = find_item_match(&[candidate.clone()], {
-                    let p = imp.translator.borrow();
-                    &p.as_ref().unwrap().dest_languages().to_vec()
-                });
+            if let Some(candidate) = valid.clone() {
+                let p = imp.translator.borrow();
+                valid = find_item_match(std::slice::from_ref(&candidate), p.as_ref().unwrap().dest_languages());
             }
             if valid.is_none() {
                 let p = imp.translator.borrow();
@@ -1268,11 +1266,9 @@ impl DialectWindow {
             .unwrap_or(false);
         if same {
             let mut valid = first_exclude(&imp.dest_langs.borrow(), &src_code);
-            if let Some(ref candidate) = valid {
-                valid = find_item_match(&[candidate.clone()], {
-                    let p = imp.translator.borrow();
-                    &p.as_ref().unwrap().src_languages().to_vec()
-                });
+            if let Some(candidate) = valid.clone() {
+                let p = imp.translator.borrow();
+                valid = find_item_match(std::slice::from_ref(&candidate), p.as_ref().unwrap().src_languages());
             }
             if valid.is_none() {
                 let p = imp.translator.borrow();
@@ -1414,7 +1410,7 @@ impl DialectWindow {
             Err(err) => {
                 log::error!("Could not open document {}: {}", path.display(), err);
                 self.send_notification(
-                    &gettext("Could not open file: {} ").replace("{}", &err.to_string()).trim(),
+                    gettext("Could not open file: {} ").replace("{}", &err.to_string()).trim(),
                     None,
                     false,
                     5,
@@ -1517,7 +1513,7 @@ impl DialectWindow {
                 Err(err) => {
                     log::error!("Document translation failed: {err}");
                     window.send_notification(
-                        &gettext("File translation failed: {} ").replace("{}", &err.to_string()).trim(),
+                        gettext("File translation failed: {} ").replace("{}", &err.to_string()).trim(),
                         None,
                         false,
                         8,
@@ -1559,7 +1555,7 @@ impl DialectWindow {
                         .map(|document| document.save(&path));
                     match result {
                         Some(Ok(())) => window.send_notification(
-                            &gettext("Translated file saved as {} ")
+                            gettext("Translated file saved as {} ")
                                 .replace("{}", &path.file_name().unwrap_or_default().to_string_lossy())
                                 .trim(),
                             None,
@@ -1567,7 +1563,7 @@ impl DialectWindow {
                             6,
                         ),
                         Some(Err(err)) => window.send_notification(
-                            &gettext("Could not save translated file: {} ")
+                            gettext("Could not save translated file: {} ")
                                 .replace("{}", &err.to_string())
                                 .trim(),
                             None,

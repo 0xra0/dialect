@@ -1,93 +1,99 @@
 # Dialect Rust port — handoff
 
-Branch `rust-port`, latest commit: `Port GTK shell and application layer to Rust`.
+The repository is now Rust-only. The Python app, Python packaging files and
+flatpak Python dependencies were removed. Shared UI assets live in `ui/`
+(Blueprint files, `preferences.ui`, CSS and symbolic icons).
 
-## What landed in this session
+## Layout
 
-- `dialect-shell` is now a real GTK4/libadwaita application:
-  - `build.rs` compiles the existing Blueprint files and `preferences.ui`, bundles CSS/icons/appdata as a GResource, and compiles the GSettings schema. Shared UI sources stay with the Python app.
-  - `src/main.rs` registers the compiled resource and starts the app.
-  - `src/app.rs`: command-line options, actions/accelerators, GStreamer init, Strata background preload, about dialog, preferences action.
-  - `src/window.rs`: provider loading, translation/history, language selectors, document translation (including Strata batching), TTS/GStreamer, notifications, file dialogs, template callbacks.
-  - `src/preferences.rs`: preferences dialog and provider settings subpage.
-  - `src/widgets/`: language selector/row, source text view, speech button, theme switcher.
-  - `src/settings.rs`, `src/models.rs`, `src/utils.rs`, `src/defines.rs`, `src/document_flow.rs` port the supporting Python modules; document batching and URL normalization are pure and unit-tested.
-- Provider/documents crates gained small APIs needed by the shell (`history_mut`, `reset_*`, `normalize_lang_code`, `ProviderSettings::defaults`, `TextSegment::new`, Strata preload).
+- `rust/crates/dialect-shell` — GTK4/libadwaita app, `dialect` binary, search
+  provider binary, settings, models, locale, document flow, preferences and
+  widgets. `build.rs` compiles `ui/`, embeds GResource/appdata, compiles the
+  schema and converts `shortcuts.ui` into a Builder-loadable UI.
+- `rust/crates/dialect-providers` — all translation/TTS providers and provider
+  settings/keyring handling.
+- `rust/crates/dialect-documents` — text/JSON/CSV/TSV/key-value/HTML/XML/SRT/
+  DOCX/ODT/EPUB loading, segment translation application and saving.
+- `rust/crates/dialect-session` — libsoup HTTP session/error mapping and secure
+  temporary files.
+- `ui/` — shared Blueprint/CSS/icon sources; `data/` — desktop, metainfo,
+  schema, icons, D-Bus service; `po/` — gettext catalogs.
+- Root Meson always builds the Rust workspace plus search provider, desktop,
+  schema, D-Bus services, translations and icons. `-Dprofile=development`
+  selects `.Devel` ids/version and `/app/drey/Dialect/Devel/SearchProvider`.
+- `build-aux/flatpak` has no Python dependency module; Rust SDK extension is
+  declared (Flatpak build itself still needs to be validated in that sandbox).
 
-## Verification
+## Fixes completed
 
-- `cargo test --workspace`: all tests pass (19 shell unit tests, including a GTK test that builds both `PreferencesDialog` and `ProviderPreferences` under Xvfb, plus the existing gTTS/document differential tests). The GTK test is skipped when no display is available.
-- `cargo build -p dialect-shell`: clean build.
-- `cargo clippy --workspace --all-targets`: no errors; remaining warnings are style/deprecation only.
-- `./target/debug/dialect --help` prints the expected CLI options.
-- `xvfb-run -a ./target/debug/dialect --text hello --src en --dest uk` runs without crashes or GTK template errors (killed by timeout, as expected for a GUI app).
-- Real Strata server retest after the borrow fixes: Ukrainian → English translation works, including punctuation and digits (`Текст! приклад! тест 1-2-3-4` → `Text! example! test 1-2-3-4`). No crash on follow-up input.
-- User screenshots from a real display confirm the main window renders correctly: two panes, header language selectors/navigation/menu, text entry, clear/copy/speech buttons, language dropdown with search and recent entries, About dialog, file chooser and toast/error feedback. Translation of a short test string failed only because no provider backend was configured.
+- Translation queue/history RefCell double-borrow crashes fixed; input typed
+  while a request is in flight is queued and histories update safely.
+- Preferences dialog lifetime fixed: the application keeps a strong reference
+  while the `AdwDialog` is presented; wrapper `@extends` hierarchy corrected.
+- `ProviderObject` GType registration/filename and `is_not_true` callback fixed;
+  preferences dialog and provider subpage build and present.
+- Shortcuts window now loads the compiled `ui/shortcuts.blp` via `Gtk.Builder`
+  (no manual duplicate shortcut list); build.rs converts the template root.
+- Gettext locale setup binds `dialect` and `dialect-cldr-langs`, sets UTF-8 and
+  implements the fallback chain for `gettext`/`pgettext`.
+- GTK 4.10+ CSS API used for per-view font sizes (display-wide provider plus
+  unique classes); deprecated `StyleContext`/`load_from_data` and
+  `style-dark.css` removed.
+- All clippy warnings fixed (`cargo clippy --workspace --all-targets` is clean).
+- Google TTS audio extraction marker fixed to match the real batchexecute
+  response shape (`jQ1olc","[\"…\"]`).
+- Rust test suite runs GTK template tests on one dedicated GTK thread and skips
+  cleanly when no display is available.
 
-## Preferences-dialog crash found and fixed
+## Verification performed
 
-The user screenshots showed `Invalid type 'ProviderObject'` while building `DialectPreferencesDialog`. Fixed by registering `ProviderObject` in `class_init`, renaming its GType to `ProviderObject` to match `preferences.ui`, and correcting the `is_not_true` function-callback signature. Both preferences templates now build in a dedicated GTK test.
+- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 48 tests pass, zero
+  failures (plus 3 opt-in ignored real-backend tests) (documents, providers, shell, GTK templates, locale, document flow,
+  search provider, TTS wiring, theme, speech button).
+- `cargo clippy --workspace --all-targets`: clean.
+- Meson fresh setup/build/install produces `bin/dialect`,
+  `bin/dialect-search-provider`, desktop/metainfo/icons, GSettings schema,
+  DBus services and `.SearchProvider.ini`; `meson test` validates desktop,
+  schema and appstream files. Development profile installs `.Devel` files.
+- Installed desktop/DBus activation tested under an isolated D-Bus session and
+  Xvfb: `org.freedesktop.Application.Activate` starts the window; installed
+  `.service` auto-activates `dialect-search-provider`.
+- Real Strata server (port 8087) tested:
+  - search provider: `Hello world` → `Привіт, світ` with correct metainfo and
+    clipboard metadata;
+  - ignored integration tests (`real_strata.rs`): `en→uk` JSON document
+    translation (`Привіт`, `Доброго ранку`), `uk→en` sentence
+    (`Привіт, як справи?` → `Hello, how are you?`), instance/model validation;
+  - actual GTK UI automation: typed/pasted `Hello world`, Ctrl+Enter, copy
+    action → clipboard `Привіт, світ`.
+- Real document UI flow with portal-gtk file chooser under Xvfb:
+  `input.json` translated via real Strata and saved as `input.uk.json` with
+  `{"title":"Привіт","note":"Доброго ранку"}`.
+- Real Google TTS network test: generated 10 KB mp3 and GStreamer `playbin`
+  reached EOS using `fakesink`.
+- Shortcuts window rendered from Blueprint resource (OCR verified Translator,
+  Text-to-Speech, Navigation, General groups).
+- Preferences dialog and provider settings subpage rendered (OCR verified
+  Providers, Strata (Local AI), Google, Behavior, Instance URL/model rows).
+- Theme switcher test updates GSettings and Adwaita style manager
+  (auto/light/dark).
+- Locale test with compiled Ukrainian catalogs verified `gettext`/`pgettext`.
+- Search provider live path tested with a local fake OpenAI-compatible HTTP
+  server before real Strata testing (including clipboard `ActivateResult` and
+  `LaunchSearch` via fake sibling binary).
 
-## Continued parity work
+## Remaining / environment-specific checks
 
-- Added `shortcuts.rs`: the GTK4 Rust bindings cannot subclass `ShortcutsWindow`, so the `shortcuts.blp` tree is constructed with the public `ShortcutsSection`/`Group`/`Shortcut` API. `win.show-help-overlay` presents it, and the Translate row visibility/accelerator follow `live-translation` and `translate-accel` like `shortcuts.py`.
-- The spell checker and its `TextBufferAdapter` are retained on the window; `pick_spell_checking_language` reuses the stored checker.
-- GStreamer `playbin` is created during window setup and a local bus watch resets speech state on EOS/error.
-- Provider preferences now populate the character-usage level bar and label from `api_char_usage()`.
-- Enabled the gtk4 `v4_14` feature for the Shortcuts* APIs.
-
-## Real-server crash fixed
-
-A real Strata test (`Привіт`, then `Привіт як справи?`) produced two `BorrowMutError` panics:
-- `on_translation()` re-borrowed `next_translation` while the `if let` temporary was still alive when queueing a request during an in-flight translation. The pending request is now taken in its own statement; the provider slot being temporarily empty during an async call no longer discards keystrokes.
-- `add_history_entry()` called `check_navigation_enabled()` while still holding a mutable provider borrow; the borrow is now dropped first.
-- The same `if let` borrow pattern in `send_notification()` / `dismiss_notification()` was fixed because `Toast::dismiss()` clears the same slot from a signal handler.
-
-Added two window tests covering the in-flight queue path and history insertion (run with `GDK_BACKEND=x11` under Xvfb).
-
-## Packaging and QA added
-
-- Meson option `-Duse_rust_binary=true` builds and installs the Rust binary via `rust/meson.build`; default builds still install the Python app. Verified with `meson setup`, `ninja rust/dialect` and `DESTDIR` install (binary lands in `bindir` alongside desktop/metainfo/schema files). Cargo release build is used for installs.
-- Development profile is parameterized end to end: Meson passes `DIALECT_APP_ID`, `DIALECT_PROFILE` and `DIALECT_VERSION` to Cargo build scripts; `dialect-shell` and `dialect-providers` embed the selected id. Verified `-Dprofile=development -Duse_rust_binary=true` builds and installs `.Devel` desktop/service/schema/metainfo files, and the installed Devel binary starts cleanly under Xvfb. Plain Cargo builds still default to `app.drey.Dialect`.
-- `README.md` documents both the Meson option and plain Cargo workflow.
-- `document_flow` gained a small `DocumentTranslator` trait; async tests now verify chunked segment translation, Strata marker batching and the one-request-per-segment fallback with a deterministic mock.
-- Window test asserts the GStreamer `playbin` and local bus watch are wired.
-- GTK template tests now run through a single dedicated GTK thread (`test_support::with_gtk`), avoiding the GTK single-thread initialization race when `cargo test` runs tests in parallel. They skip cleanly if GTK cannot initialize (no display).
-
-## Search provider
-
-- Added `search_provider.rs` and the `dialect-search-provider` binary implementing `org.gnome.Shell.SearchProvider2` (`GetInitialResultSet`, `GetSubsearchResultSet`, `GetResultMetas`, `ActivateResult`, `LaunchSearch`).
-- Mirrors the Python service: disabled-search message when live/shell search is off, lazy translator loading, live translation with clipboard result, result metadata, and launching `dialect --text ...` from a sibling binary.
-- The D-Bus `a{sv}` metas are explicitly variant-wrapped; `Variant -> Variant` identity conversion otherwise produces `a{ss}`.
-- Meson's Rust option now builds/installs both `dialect` and `dialect-search-provider`, plus the `.SearchProvider.ini` and D-Bus `.SearchProvider.service` files (default and `.Devel` ids verified by configure).
-- Verified the service with `dbus-run-session` + `gdbus`: `GetInitialResultSet`, `GetSubsearchResultSet`, `GetResultMetas`, and `ActivateResult` for a clipboard id.
-
-## Locale / gettext
-
-- Added `locale.rs`: initializes the C locale, binds `dialect` and `dialect-cldr-langs` gettext domains, sets UTF-8 codeset and the default `dialect` text domain. Called by both the shell binary and `dialect-search-provider`.
-- Meson passes `DIALECT_LOCALEDIR`; plain Cargo builds resolve `<prefix>/share/locale` next to the binary or the usual system paths, with a runtime `DIALECT_LOCALEDIR` override.
-- `models::gettext`/`pgettext` now implement Python's `dialect` → `dialect-cldr-langs` fallback chain, including `dpgettext2` contexts for language names and shortcuts.
-- Verified with Ukrainian catalogs: disabled search-provider result translates to `Перекладіть «hello world» за допомогою Google`, and a guarded locale test checks both `gettext` and `pgettext` fallback (`Скопіювати`, `українська`).
-
-## Full verification pass (no real Strata translation)
-
-- `cargo test --workspace` (under Xvfb with `GDK_BACKEND=x11`): 46 tests pass — 16 documents, 5 providers, 25 shell; no failures.
-- Headless run (`env -u DISPLAY cargo test -p dialect-shell --lib`): 25 tests pass; GTK-dependent tests skip cleanly.
-- Locale test with compiled Ukrainian catalogs: `gettext` and `pgettext` fallback verified.
-- `cargo clippy --workspace --all-targets`: no errors.
-- Meson: default Python build compiles; Rust default release build/install produces both binaries, search-provider files and metainfo/schema; Rust Devel configure/build/install produces `.Devel` ids and installed binaries start cleanly under Xvfb.
-- Installed CLI `--help` lists all options; both default and Devel Xvfb smoke runs start without crashes.
-- D-Bus search provider: disabled search path, `GetSubsearchResultSet`, `GetResultMetas`, clipboard `ActivateResult`, `LaunchSearch` (fake sibling binary captured `--text hello world`), and live translation path against a local fake OpenAI-compatible HTTP server (Strata) all pass.
-- Document formats: roundtrip tests for plain, JSON, CSV, TSV, key-value, HTML, XML, SRT, DOCX, ODT and EPUB; `document_flow` end-to-end translation+saving verified for JSON and CSV; Strata batching/fallback verified with a mock.
-- TTS: `playbin` and local bus watch wiring asserted; speech button `ready/loading/error/progress` tooltip states tested. Real audio output and network TTS were not exercised.
-- Real Strata translation was intentionally skipped per request (requires running the Strata server).
-
-## Known gaps / next steps
-
-1. Provider settings page validates settings on a freshly constructed provider rather than the window's live provider object; GSettings/keyring state is shared, but history is not (history lives in the window as in Python).
-2. Deprecation warnings in `widgets/text_view.rs` come from `style_context()`; GTK 4.10 CSS provider API is available and should replace them.
-3. `Adw` warns that `style-dark.css` is deprecated; harmless but can be removed from the GResource with a matching CSS cleanup.
-4. Run one more real-display pass over Preferences subpages, shortcuts, document translation and TTS playback; screenshots so far covered the main window, language selector, About dialog, file chooser and toasts.
+1. GNOME Shell search-provider UI integration cannot be tested on Hyprland;
+   the D-Bus interface and `.SearchProvider` service activation are tested.
+2. API character-usage bar (`api_char_usage`) is implemented but was not
+   exercised against a live paid API provider.
+3. Provider settings validation uses a fresh provider instance (GSettings and
+   keyring are shared; history is not).
+4. Real speaker audio output was not auditioned; GStreamer decode/playback to
+   fakesink and playbin/bus wiring are verified.
+5. Flatpak manifests were cleaned of Python deps and given Rust SDK settings,
+   but a full offline Flatpak build was not run.
 
 ## Useful commands
 
@@ -95,6 +101,9 @@ Added two window tests covering the in-flight queue path and history insertion (
 cd rust
 cargo test --workspace
 cargo clippy --workspace --all-targets
-cargo build -p dialect-shell
-xvfb-run -a ./target/debug/dialect --text hello --src en --dest uk
+# Opt-in real backend tests (configure provider in GSettings/keyfile first)
+cargo test -p dialect-shell --test real_strata -- --ignored --nocapture
+cargo test -p dialect-shell --test real_tts -- --ignored --nocapture
 ```
+
+Meson install: `meson setup builddir --prefix=/usr/local && ninja -C builddir && meson install -C builddir`.

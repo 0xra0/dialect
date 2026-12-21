@@ -5,13 +5,49 @@
 
 //! Port of `dialect/widgets/textview.py`.
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 
 use gdk4::prelude::*;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
+
+static NEXT_FONT_CLASS: AtomicUsize = AtomicUsize::new(1);
+
+thread_local! {
+    static CSS_PROVIDER: RefCell<Option<gtk4::CssProvider>> = const { RefCell::new(None) };
+    static FONT_SIZES: RefCell<HashMap<String, i32>> = RefCell::new(HashMap::new());
+}
+
+fn set_font_css(class: &str, size: i32) {
+    CSS_PROVIDER.with(|provider_slot| {
+        let mut provider_slot = provider_slot.borrow_mut();
+        if provider_slot.is_none() {
+            let provider = gtk4::CssProvider::new();
+            if let Some(display) = gdk4::Display::default() {
+                gtk4::style_context_add_provider_for_display(
+                    &display,
+                    &provider,
+                    gtk4::STYLE_PROVIDER_PRIORITY_USER,
+                );
+            }
+            *provider_slot = Some(provider);
+        }
+        let provider = provider_slot.as_ref().expect("CSS provider initialized");
+        FONT_SIZES.with(|sizes| {
+            let mut sizes = sizes.borrow_mut();
+            sizes.insert(class.to_string(), size);
+            let mut css = String::new();
+            for (class, size) in sizes.iter() {
+                css.push_str(&format!(".{class} {{ font-size: {size}pt; }}\n"));
+            }
+            provider.load_from_string(&css);
+        });
+    });
+}
 
 mod imp {
     use super::*;
@@ -24,7 +60,7 @@ mod imp {
         activate_mod: Cell<bool>,
         #[property(get, set)]
         font_size: Cell<i32>,
-        pub css_provider: gtk4::CssProvider,
+        pub font_class: RefCell<String>,
     }
 
     impl Default for TextView {
@@ -32,7 +68,7 @@ mod imp {
             Self {
                 activate_mod: Cell::new(true),
                 font_size: Cell::new(11),
-                css_provider: gtk4::CssProvider::new(),
+                font_class: RefCell::new(String::new()),
             }
         }
     }
@@ -81,13 +117,17 @@ mod imp {
             ));
             obj.add_controller(scroll_ctrlr);
 
+            let class = format!(
+                "dialect-font-{}",
+                NEXT_FONT_CLASS.fetch_add(1, Ordering::Relaxed)
+            );
+            *self.font_class.borrow_mut() = class.clone();
+            obj.add_css_class("dialect-sourceview");
+            obj.add_css_class(&class);
+
             let font_size = crate::settings::Settings::get().system_font_size();
             self.font_size.set(font_size);
             obj.update_font_css();
-
-            let context = obj.style_context();
-            context.add_provider(&self.css_provider, gtk4::STYLE_PROVIDER_PRIORITY_USER);
-            context.add_class("dialect-sourceview");
         }
     }
 
@@ -122,9 +162,11 @@ impl TextView {
 
     /// Reload the CSS after the generated `font-size` setter changed the value.
     fn update_font_css(&self) {
-        let value = self.font_size();
-        let css = format!("textview {{ font-size: {value}pt; }}");
-        self.imp().css_provider.load_from_data(&css);
+        let class = self.imp().font_class.borrow().clone();
+        if class.is_empty() {
+            return;
+        }
+        set_font_css(&class, self.font_size());
     }
 
     pub fn font_size_inc(&self) {

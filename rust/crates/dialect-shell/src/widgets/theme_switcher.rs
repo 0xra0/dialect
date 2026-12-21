@@ -179,3 +179,44 @@ impl Default for ThemeSwitcher {
         Self::new()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn color_scheme_selection_updates_setting_and_style() {
+        if std::env::var_os("DIALECT_TEST_THEME").is_none() {
+            return;
+        }
+        crate::test_support::with_gtk(|| {
+            let settings = crate::settings::Settings::get();
+            let old = settings.color_scheme();
+            let switcher = ThemeSwitcher::new();
+
+            switcher.set_selected_color_scheme("dark");
+            assert_eq!(settings.color_scheme(), "dark");
+            assert_eq!(switcher.selected_color_scheme(), "dark");
+            assert_eq!(
+                libadwaita::StyleManager::default().color_scheme(),
+                libadwaita::ColorScheme::ForceDark
+            );
+
+            switcher.set_selected_color_scheme("light");
+            assert_eq!(settings.color_scheme(), "light");
+            assert_eq!(
+                libadwaita::StyleManager::default().color_scheme(),
+                libadwaita::ColorScheme::ForceLight
+            );
+
+            switcher.set_selected_color_scheme("auto");
+            assert_eq!(settings.color_scheme(), "auto");
+            assert_eq!(
+                libadwaita::StyleManager::default().color_scheme(),
+                libadwaita::ColorScheme::PreferLight
+            );
+
+            settings.set_color_scheme(&old);
+        });
+    }
+}

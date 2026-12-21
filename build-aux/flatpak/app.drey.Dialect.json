@@ -13,11 +13,12 @@
         "--socket=pulseaudio"
     ],
     "modules": [
-        "pypi-dependencies.json",
         {
             "name": "blueprint",
             "buildsystem": "meson",
-            "cleanup": ["*"],
+            "cleanup": [
+                "*"
+            ],
             "sources": [
                 {
                     "type": "git",
@@ -50,5 +51,14 @@
                 }
             ]
         }
-    ]
+    ],
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.rust-stable"
+    ],
+    "build-options": {
+        "append-path": "/usr/lib/sdk/rust-stable/bin",
+        "env": {
+            "CARGO_HOME": "/run/build/dialect/cargo"
+        }
+    }
 }

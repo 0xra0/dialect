@@ -164,8 +164,9 @@ mod dialog_imp {
 
 glib::wrapper! {
     pub struct PreferencesDialog(ObjectSubclass<dialog_imp::PreferencesDialog>)
-        @extends gtk4::Widget, gtk4::Window, gtk4::Dialog, libadwaita::Dialog, libadwaita::PreferencesDialog,
-        @implements gio::ActionGroup, gio::ActionMap, gtk4::Buildable, gtk4::ConstraintTarget, gtk4::Accessible;
+        @extends gtk4::Widget, libadwaita::Dialog, libadwaita::PreferencesDialog,
+        @implements gio::ActionGroup, gio::ActionMap, gtk4::Buildable, gtk4::ConstraintTarget,
+                    gtk4::Accessible, gtk4::ShortcutManager;
 }
 
 impl PreferencesDialog {
@@ -380,7 +381,7 @@ mod page_imp {
             let imp = page.imp();
             let binding = imp.provider.borrow();
             let Some(provider) = binding.as_ref() else { return };
-            let same = entry.text().to_string() == provider.instance_url();
+            let same = entry.text().as_str() == provider.instance_url().as_str();
             imp.key_entry.set_show_apply_button(!same);
         }
 
@@ -677,5 +678,6 @@ mod tests {
             assert!(!page.imp().instance_entry.title().is_empty());
         });
     }
+
 
 }

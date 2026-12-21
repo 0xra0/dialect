@@ -211,7 +211,7 @@ impl GoogleProvider {
 
     /// gTTS `stream()`: pull base64 audio from each `jQ1olc` line.
     fn extract_audio(body: &str) -> Option<Vec<u8>> {
-        let marker = "\\\"jQ1olc\\\",\\\"";
+        let marker = "jQ1olc\",\"[\\\"";
         let mut audio = Vec::new();
         for line in body.split('\n') {
             if !line.contains(TTS_RPC) {
@@ -490,4 +490,17 @@ fn decode_base64(input: &str) -> Option<Vec<u8>> {
         }
     }
     Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_audio_matches_batchexecute_response_shape() {
+        let line = r#"[["wrb.fr","jQ1olc","[\"SGVsbG8=\"]","generic"],["di",1]]"#;
+        let audio = GoogleProvider::extract_audio(line).expect("audio extracted");
+        assert_eq!(audio, b"Hello");
+        assert!(GoogleProvider::extract_audio("no audio here").is_none());
+    }
 }

@@ -8,10 +8,3 @@ option(
   value: 'default',
   description: 'The build profile. One of "default" or "development".'
 )
-
-option(
-  'use_rust_binary',
-  type: 'boolean',
-  value: false,
-  description: 'Build and install the Rust shell instead of the Python launcher.'
-)

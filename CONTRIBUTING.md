@@ -1,35 +1,22 @@
 ## Development environment
 
-When developing Dialect it is encouraged to use the [uv](https://docs.astral.sh/uv/) project manager.
+Dialect is a Rust project. Install a recent stable Rust toolchain with Cargo and
+the system development dependencies listed in `README.md`.
 
-After installing uv, run `uv sync` to create or sync a venv with the projects dependencies.
+Run the test suite and lints from the repository root:
+
+```sh
+cd rust
+cargo test --workspace
+cargo clippy --workspace --all-targets
+```
+
+GTK template tests run on a dedicated GTK thread under a display; they skip
+cleanly in headless environments without one. Opt-in tests that need a running
+Strata server or network TTS are marked `#[ignore]` and can be run with
+`cargo test -p dialect-shell --test real_strata -- --ignored` once the
+corresponding backend is configured.
 
 ## Code Style
 
-We use the Ruff formatter (PEP 8 compliant) for code formatting.
-
-To format the code run:
-
-```sh
-ruff check --select I --fix && ruff format
-```
-
-### Type Annotations
-
-We try to use Python type annotations whenever is possible.
-
-#### When to omit annotations?
-
-- Explicit classes instantiation like:
-
-  ```python
-  var = Class()
-  ```
-
-- Non-nullable argument with default value:
-
-  ```python
-  # We omit `int` typing for `number`
-  def method(text: str, number = 5, other: int | None = 20):
-      ...
-  ```
+Use `cargo fmt` for formatting and keep clippy warning-free.

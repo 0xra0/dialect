@@ -18,22 +18,6 @@ Dialect has been translated into the following languages:
 
 Translations for language names are automatically generated from the [Unicode CLDR Project](https://cldr.unicode.org/) data. You can contribute there if translations for your language are missing.
 
-### Generation script
-
-#### How to use
-
-```bash
-git clone https://github.com/dialect-app/po
-pip install polib
-python gen_cldr_langs.py
-```
-
-The script needs `polib` to run.
-
-`gen_cldr_langs.py` should be run with `po/` as the working directory and will not work as expected otherwise.
-
-#### How to contribute
-
-The `gen_cldr_langs.py` script has a few things you could help with as well:
-
-- If your language is named differently in the Unicode CLDR project, add a mapping in `CLDR_NAMES`.
+The language-name catalogs in `cldr-langs/` are generated from Unicode CLDR
+data and stored as gettext `.po` files. Update the translations through
+Weblate or edit the `.po` files directly.

@@ -252,7 +252,7 @@ mod tests {
         let settings = Settings::new();
         assert!(modules::check_translator_availability(&settings.active_translator()));
         assert_eq!(settings.translate_accel(), "<Primary>Return");
-        assert!(matches!(settings.translate_accel_value(), 0 | 1 | 2));
+        assert!(matches!(settings.translate_accel_value(), 0..=2));
         assert!(settings.window_size().0 >= 0);
         assert_eq!(settings.color_scheme(), "auto");
     }

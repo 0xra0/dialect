@@ -106,10 +106,22 @@ pub fn strata_batch_payload(segments: &[&TextSegment], indexes: &[usize]) -> Str
     payload_parts.join("\n")
 }
 
+/// Error returned when a batched Strata reply does not contain every marker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StrataBatchError;
+
+impl std::fmt::Display for StrataBatchError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Strata batch response did not preserve segment markers")
+    }
+}
+
+impl std::error::Error for StrataBatchError {}
+
 /// Parse the tagged response. Missing or reordered markers are an error so the
 /// caller can fall back to one request per segment instead of corrupting the
 /// document.
-pub fn parse_strata_batch(translated: &str, count: usize) -> Result<Vec<String>, ()> {
+pub fn parse_strata_batch(translated: &str, count: usize) -> Result<Vec<String>, StrataBatchError> {
     let mut result = Vec::with_capacity(count);
     for index in 0..count {
         let pattern = format!(
@@ -119,9 +131,9 @@ pub fn parse_strata_batch(translated: &str, count: usize) -> Result<Vec<String>,
             .dot_matches_new_line(true)
             .case_insensitive(true)
             .build()
-            .map_err(|_| ())?;
-        let captures = regex.captures(translated).map_err(|_| ())?.ok_or(())?;
-        let mut value = captures.get(1).ok_or(())?.as_str().to_string();
+            .map_err(|_| StrataBatchError)?;
+        let captures = regex.captures(translated).map_err(|_| StrataBatchError)?.ok_or(StrataBatchError)?;
+        let mut value = captures.get(1).ok_or(StrataBatchError)?.as_str().to_string();
         if value.starts_with('\n') {
             value.remove(0);
         }
@@ -158,7 +170,7 @@ pub async fn translate_strata_batch<T: DocumentTranslator>(
         .await?;
     match parse_strata_batch(&translated.text, indexes.len()) {
         Ok(values) => Ok(values),
-        Err(()) => {
+        Err(StrataBatchError) => {
             log::warn!("Strata document batch markers were not preserved; falling back");
             let mut values = Vec::with_capacity(indexes.len());
             for &index in indexes {
@@ -203,7 +215,7 @@ mod tests {
 
     #[test]
     fn payload_and_response_are_symmetrical() {
-        let segments = vec![segment("Hello"), segment("World")];
+        let segments = [segment("Hello"), segment("World")];
         let refs: Vec<&TextSegment> = segments.iter().collect();
         let payload = strata_batch_payload(&refs, &[0, 1]);
         assert_eq!(
@@ -279,7 +291,7 @@ mod async_tests {
     #[test]
     fn strata_batch_uses_markers_and_falls_back_when_missing() {
         futures_executor::block_on(async {
-            let segments = vec![segment("Hello"), segment("World")];
+            let segments = [segment("Hello"), segment("World")];
             let refs: Vec<&TextSegment> = segments.iter().collect();
             let payload = strata_batch_payload(&refs, &[0, 1]);
             assert!(payload.contains("<dialect-segment id=\"1\">"));
