@@ -3,10 +3,11 @@
 
 //! Port of `dialect/providers/modules/strata.py`.
 //!
-//! Strata is a local OpenAI-compatible server. The Python provider always
-//! sends `reasoning_effort: "none"` and `max_tokens: -1` and never exposes a
-//! thinking toggle, so this port does the same: disabling reasoning is a
-//! correctness requirement, not a preference.
+//! The only translation provider in this fork is a local OpenAI-compatible
+//! server. The historical provider name `strata` and its GSettings/keyring
+//! paths are kept for compatibility with existing installs; the wire request
+//! itself uses the standard OpenAI `/v1/models` and `/v1/chat/completions`
+//! API so it works with Strata or any other OpenAI-compatible server.
 
 use std::collections::HashMap;
 
@@ -228,11 +229,7 @@ impl Provider for StrataProvider {
                 {"role": "user", "content": Self::build_prompt(&src, &dest, &request.text)},
             ],
             "temperature": 0.15,
-            "max_tokens": -1,
             "stream": false,
-            // Translation is the only task here; disable reasoning explicitly
-            // so a stale saved setting cannot make Strata spend tokens on it.
-            "reasoning_effort": "none",
         });
 
         let header_pairs = self.headers();
@@ -256,16 +253,24 @@ impl Provider for StrataProvider {
             .filter(|c| !c.is_empty())
             .ok_or_else(|| ProviderError::unexpected("Strata response did not contain \"choices\""))?;
 
-        let translated = choices[0]
+        let content = choices[0]
             .get("message")
             .and_then(|m| m.get("content"))
-            .and_then(|c| c.as_str())
-            .ok_or_else(|| ProviderError::unexpected("Strata response did not contain message content"))?
-            .trim()
-            .to_string();
+            .ok_or_else(|| ProviderError::unexpected("OpenAI response did not contain message content"))?;
+        let translated = match content {
+            serde_json::Value::String(text) => text.clone(),
+            // Some OpenAI-compatible servers return content parts.
+            serde_json::Value::Array(parts) => parts
+                .iter()
+                .filter_map(|part| part.get("text").and_then(|text| text.as_str()))
+                .collect::<Vec<_>>()
+                .join(""),
+            _ => String::new(),
+        };
+        let translated = translated.trim().to_string();
 
         if translated.is_empty() {
-            return Err(ProviderError::unexpected("Strata returned an empty translation"));
+            return Err(ProviderError::unexpected("OpenAI server returned an empty translation"));
         }
 
         Ok(Translation {
@@ -292,5 +297,5 @@ pub fn check_known_errors(status: u32, data: &serde_json::Value) -> ProviderResu
             .unwrap_or_else(|| error.to_string());
         return Err(ProviderError::new(message));
     }
-    Err(ProviderError::new(format!("Strata HTTP error {status}")))
+    Err(ProviderError::new(format!("OpenAI server HTTP error {status}")))
 }

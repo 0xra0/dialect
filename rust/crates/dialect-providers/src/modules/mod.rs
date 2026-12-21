@@ -2,22 +2,11 @@
 // Copyright 2021 Rafael Mardojai CM
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Provider modules, the Rust equivalent of `dialect/providers/modules/`.
-//!
-//! Python discovers modules with `pkgutil.iter_modules`; Rust has no runtime
-//! reflection, so the registry below is the explicit list. This is the one
-//! place a new provider must be added.
+//! Provider modules. This fork keeps only the local OpenAI-compatible
+//! provider (`strata`); the concrete provider supports any OpenAI-style
+//! server configured with an instance URL, optional API key and model.
 
-pub mod bing;
-pub mod deepl;
-pub mod google;
-pub mod google_data;
-pub mod kagi;
-pub mod libretrans;
-pub mod lingva;
 pub mod strata;
-pub mod tokenize;
-pub mod yandex;
 
 use std::collections::BTreeMap;
 
@@ -27,17 +16,10 @@ use crate::base::Capabilities;
 /// Constructor for a provider, registered by module name.
 pub type Factory = fn() -> AnyProvider;
 
-/// `MODULES` from `dialect/providers/__init__.py`, keyed by provider name.
+/// `MODULES`: the local OpenAI-compatible provider only.
 pub fn modules() -> BTreeMap<&'static str, Factory> {
     let mut out: BTreeMap<&'static str, Factory> = BTreeMap::new();
-    out.insert("google", || AnyProvider::Google(google::GoogleProvider::new()));
     out.insert("strata", || AnyProvider::Strata(strata::StrataProvider::new()));
-    out.insert("bing", || AnyProvider::Bing(bing::BingProvider::new()));
-    out.insert("deepl", || AnyProvider::DeepL(deepl::DeepLProvider::new()));
-    out.insert("kagi", || AnyProvider::Kagi(kagi::KagiProvider::new()));
-    out.insert("libretranslate", || AnyProvider::LibreTranslate(libretrans::LibreTranslateProvider::new()));
-    out.insert("lingva", || AnyProvider::Lingva(lingva::LingvaProvider::new()));
-    out.insert("yandex", || AnyProvider::Yandex(yandex::YandexProvider::new()));
     out
 }
 
@@ -49,7 +31,7 @@ pub fn translators() -> BTreeMap<&'static str, Factory> {
         .collect()
 }
 
-/// `TTS`: providers with text-to-speech.
+/// `TTS`: no local TTS provider is shipped in this fork.
 pub fn tts() -> BTreeMap<&'static str, Factory> {
     modules()
         .into_iter()
@@ -57,8 +39,6 @@ pub fn tts() -> BTreeMap<&'static str, Factory> {
         .collect()
 }
 
-/// Constructing a provider is cheap (no network), so capability filtering
-/// builds one and inspects it.
 fn has_capability(factory: &Factory, capability: Capabilities, name: &str) -> bool {
     let provider = factory();
     if provider.name() != name {

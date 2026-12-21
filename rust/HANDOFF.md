@@ -10,8 +10,8 @@ flatpak Python dependencies were removed. Shared UI assets live in `ui/`
   provider binary, settings, models, locale, document flow, preferences and
   widgets. `build.rs` compiles `ui/`, embeds GResource/appdata, compiles the
   schema and converts `shortcuts.ui` into a Builder-loadable UI.
-- `rust/crates/dialect-providers` — all translation/TTS providers and provider
-  settings/keyring handling.
+- `rust/crates/dialect-providers` — the single local OpenAI-compatible
+  provider (`strata` compatibility name) and provider settings/keyring handling.
 - `rust/crates/dialect-documents` — text/JSON/CSV/TSV/key-value/HTML/XML/SRT/
   DOCX/ODT/EPUB loading, segment translation application and saving.
 - `rust/crates/dialect-session` — libsoup HTTP session/error mapping and secure
@@ -40,16 +40,23 @@ flatpak Python dependencies were removed. Shared UI assets live in `ui/`
   unique classes); deprecated `StyleContext`/`load_from_data` and
   `style-dark.css` removed.
 - All clippy warnings fixed (`cargo clippy --workspace --all-targets` is clean).
-- Google TTS audio extraction marker fixed to match the real batchexecute
-  response shape (`jQ1olc","[\"…\"]`).
+- Cloud translation providers (Google, DeepL, Kagi, Bing, Yandex,
+  LibreTranslate, Lingva) and their TTS modules were removed. Only the local
+  OpenAI-compatible provider remains; TTS rows/buttons hide when no TTS
+  provider is registered.
+- The remaining provider now sends a standard OpenAI payload (`model`,
+  `messages`, `temperature`, `stream`) without Strata-specific fields, accepts
+  string or array `message.content`, supports `/v1`-suffixed base URLs and
+  optional Bearer API keys. A legacy GSettings `api-key` emission panic was
+  fixed using a detailed `changed` signal emission.
 - Rust test suite runs GTK template tests on one dedicated GTK thread and skips
   cleanly when no display is available.
 
 ## Verification performed
 
-- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 48 tests pass, zero
-  failures (plus 3 opt-in ignored real-backend tests) (documents, providers, shell, GTK templates, locale, document flow,
-  search provider, TTS wiring, theme, speech button).
+- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 45 tests pass, zero
+  failures (plus 2 opt-in ignored real Strata tests) (documents, providers, shell, GTK templates, locale, document flow,
+  search provider, theme, speech button).
 - `cargo clippy --workspace --all-targets`: clean.
 - Meson fresh setup/build/install produces `bin/dialect`,
   `bin/dialect-search-provider`, desktop/metainfo/icons, GSettings schema,
@@ -69,12 +76,13 @@ flatpak Python dependencies were removed. Shared UI assets live in `ui/`
 - Real document UI flow with portal-gtk file chooser under Xvfb:
   `input.json` translated via real Strata and saved as `input.uk.json` with
   `{"title":"Привіт","note":"Доброго ранку"}`.
-- Real Google TTS network test: generated 10 KB mp3 and GStreamer `playbin`
-  reached EOS using `fakesink`.
+- Generic strict OpenAI-compatible fake server test: verified `/v1` URL,
+  Bearer API-key header, exact standard request fields, model selection and
+  array-content response parsing.
 - Shortcuts window rendered from Blueprint resource (OCR verified Translator,
   Text-to-Speech, Navigation, General groups).
 - Preferences dialog and provider settings subpage rendered (OCR verified
-  Providers, Strata (Local AI), Google, Behavior, Instance URL/model rows).
+  Providers, Strata (Local AI), Behavior, Instance URL/model rows).
 - Theme switcher test updates GSettings and Adwaita style manager
   (auto/light/dark).
 - Locale test with compiled Ukrainian catalogs verified `gettext`/`pgettext`.
@@ -90,8 +98,8 @@ flatpak Python dependencies were removed. Shared UI assets live in `ui/`
    exercised against a live paid API provider.
 3. Provider settings validation uses a fresh provider instance (GSettings and
    keyring are shared; history is not).
-4. Real speaker audio output was not auditioned; GStreamer decode/playback to
-   fakesink and playbin/bus wiring are verified.
+4. TTS has no registered provider after the local-only cut and is hidden in the
+   UI; the TTS infrastructure remains for a future local TTS backend.
 5. Flatpak manifests were cleaned of Python deps and given Rust SDK settings,
    but a full offline Flatpak build was not run.
 

@@ -194,9 +194,9 @@ mod tests {
 
     #[test]
     fn char_budget_matches_python() {
-        assert_eq!(max_chars_for(2000, "google"), 1744);
-        assert_eq!(max_chars_for(100, "google"), 500);
-        assert_eq!(max_chars_for(-1, "google"), 5000);
+        assert_eq!(max_chars_for(2000, "hosted"), 1744);
+        assert_eq!(max_chars_for(100, "hosted"), 500);
+        assert_eq!(max_chars_for(-1, "hosted"), 5000);
         assert_eq!(max_chars_for(-1, "strata"), 12000);
     }
 

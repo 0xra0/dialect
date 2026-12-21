@@ -16,14 +16,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use crate::base::*;
-use crate::modules::bing::BingProvider;
-use crate::modules::deepl::DeepLProvider;
-use crate::modules::google::GoogleProvider;
-use crate::modules::kagi::KagiProvider;
-use crate::modules::libretrans::LibreTranslateProvider;
-use crate::modules::lingva::LingvaProvider;
 use crate::modules::strata::StrataProvider;
-use crate::modules::yandex::YandexProvider;
 use crate::settings::ProviderSettings;
 
 /// Dispatch to the concrete provider. Every arm calls the same method so the
@@ -31,27 +24,13 @@ use crate::settings::ProviderSettings;
 macro_rules! delegate {
     ($self:ident, $($method:tt)*) => {
         match $self {
-            Self::Google(inner) => inner.$($method)*,
             Self::Strata(inner) => inner.$($method)*,
-            Self::Bing(inner) => inner.$($method)*,
-            Self::DeepL(inner) => inner.$($method)*,
-            Self::Kagi(inner) => inner.$($method)*,
-            Self::LibreTranslate(inner) => inner.$($method)*,
-            Self::Lingva(inner) => inner.$($method)*,
-            Self::Yandex(inner) => inner.$($method)*,
         }
     };
 }
 
 pub enum AnyProvider {
-    Google(GoogleProvider),
     Strata(StrataProvider),
-    Bing(BingProvider),
-    DeepL(DeepLProvider),
-    Kagi(KagiProvider),
-    LibreTranslate(LibreTranslateProvider),
-    Lingva(LingvaProvider),
-    Yandex(YandexProvider),
 }
 
 impl AnyProvider {
@@ -254,17 +233,5 @@ impl AnyProvider {
 
     pub fn dest_langs_for(&self, code: &str) -> Vec<String> {
         delegate!(self, dest_langs_for(code))
-    }
-}
-
-impl GoogleProvider {
-    /// Exposed for the enum delegate; mirrors `self.tts_languages`.
-    pub fn tts_languages(&self) -> Vec<String> {
-        self.langs.tts_languages.clone()
-    }
-
-    /// Exposed for the enum delegate; mirrors `BaseProvider.get_lang_name`.
-    pub fn get_lang_name(&self, code: &str) -> String {
-        self.langs.get_lang_name(code)
     }
 }

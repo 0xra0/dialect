@@ -6,25 +6,18 @@ A fork of [Dialect](https://github.com/dialect-app/dialect), the GNOME translati
 
 ![Dialect](preview.png?raw=true)
 
-## Translation Providers
+## Translation Provider
 
-- Local AI: **Strata** — English ↔ Ukrainian translation through Strata's OpenAI-compatible API with a configurable endpoint and model.
-- Proprietary:
-    - [Google Translate](https://translate.google.com/)
-    - [DeepL](https://www.deepl.com/en/translator) - Requires a Free or Paid API key.
-    - [Kagi Translate](https://translate.kagi.com/) - Requires session token (not complete URL) from [Kagi settings](https://kagi.com/settings/user_details) as API Key.
-    - [Microsoft Translator (Bing)](https://www.bing.com/translator)
-    - [Yandex Translate](https://translate.yandex.com/)
-- Open Source:
-    - LibreTranslate - Use any public instance, defaults to [our own](https://lt.dialectapp.org/).
-    - Lingva Translate - Use any public instance, defaults to [our own](https://lingva.dialectapp.org/).
+This fork is local-only. It ships a single translation provider that talks to
+any OpenAI-compatible `/v1` server — including [Strata](https://github.com/Niko1221/Strata),
+Ollama, llama.cpp server, LM Studio, vLLM or hosted OpenAI-style endpoints if
+you choose to point it at one. There are no bundled cloud translation providers.
 
 ## Features
 
-- Local AI translation via **Strata** (English ↔ Ukrainian) with a configurable endpoint and model
+- Local OpenAI-compatible translation with a configurable endpoint, API key and model
 - Translation history
-- Automatic language detection (EN/UK detection for the Strata provider)
-- Text to speech
+- Automatic language detection (EN/UK detection)
 - Clipboard buttons
 - Local file translation with supported text and document formats
 - Background Strata backend check (preloads/validates the backend when the app starts)
@@ -112,16 +105,16 @@ Dialect has already been translated into many languages (see the [translations r
 <img src="https://hosted.weblate.org/widgets/dialect/-/dialect/multi-auto.svg" alt="Translation status" />
 </a>
 
-## Strata local translation
+## Local OpenAI-compatible translation
 
-1. Install and start [Strata](https://github.com/Niko1221/Strata) on your machine, and load a model. Strata serves an OpenAI-compatible API at `http://127.0.0.1:8080/v1` by default.
-2. In Dialect, open **Preferences → Translation Provider** and select **Strata (Local AI)**.
-3. Optionally adjust the settings:
-    - **Instance URL** — any HTTP or HTTPS host (e.g. `localhost:8080` or `myhost.example:443`); a `/v1` suffix is added automatically if missing.
+1. Start any OpenAI-compatible server (for example [Strata](https://github.com/Niko1221/Strata), Ollama, llama.cpp server, LM Studio or vLLM) and load a translation-capable model. The provider uses the standard `/v1/models` and `/v1/chat/completions` endpoints.
+2. In Dialect, open **Preferences → Translation Provider** and select **Strata (Local AI)** (the single bundled local provider).
+3. Configure the settings:
+    - **Instance URL** — any HTTP or HTTPS base URL including the `/v1` suffix if your server has one (e.g. `localhost:8080`, `http://127.0.0.1:8087`, `https://host/api/v1`); `/v1` and `/v1/chat/completions` are appended automatically when needed.
     - **API Key** — optional; sent as a `Bearer` token when set.
-    - **Model** — defaults to `qwen4-35b-a3b`. Strata serves whichever model is loaded and ignores the name, but any non-empty model name is accepted, which keeps the request compatible with other OpenAI-like servers.
+    - **Model** — defaults to `qwen4-35b-a3b`; set it to any model name accepted by your server. Model validation only requires a non-empty name so custom and local servers work without a fixed catalog.
 
-The provider calls `/v1/models` to validate the backend and `/v1/chat/completions` to translate, with `reasoning_effort: none` so the model never spends tokens on thinking. Automatic detection distinguishes English and Ukrainian only. The model stays resident on the Strata server; Dialect does not load or unload it.
+The provider sends a standard `chat/completions` request (`model`, `messages`, `temperature`, `stream: false`) and reads either string or array `message.content` responses. Automatic detection distinguishes English and Ukrainian only.
 
 ## About this fork
 

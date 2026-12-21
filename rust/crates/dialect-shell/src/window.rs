@@ -1826,7 +1826,7 @@ impl imp::DialectWindow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use dialect_providers::modules::google::GoogleProvider;
+    use dialect_providers::modules::strata::StrataProvider;
 
     fn test_window() -> Option<DialectWindow> {
         let _ = gstreamer::init();
@@ -1865,7 +1865,7 @@ mod tests {
     fn adding_history_does_not_double_borrow_provider() {
         crate::test_support::with_gtk(|| {
             let Some(window) = test_window() else { return };
-            window.imp().translator.replace(Some(AnyProvider::Google(GoogleProvider::new())));
+            window.imp().translator.replace(Some(AnyProvider::Strata(StrataProvider::new())));
             let translation = Translation {
                 text: "Hello".to_string(),
                 original: TranslationRequest::new("Привіт", "uk", "en"),

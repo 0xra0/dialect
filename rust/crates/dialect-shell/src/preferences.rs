@@ -223,6 +223,9 @@ impl PreferencesDialog {
                 .map(|item| item.has_settings())
                 .unwrap_or(false),
         );
+        if tts_list.item(0).is_none() {
+            imp.tts.set_visible(false);
+        }
         *imp.tts_list.borrow_mut() = Some(tts_list);
 
         imp.translator_config.connect_clicked(glib::clone!(
@@ -465,10 +468,15 @@ impl ProviderPreferences {
         } else {
             Settings::get().active_translator()
         };
-        let provider = modules::modules()
+        let modules_map = modules::modules();
+        let provider = modules_map
             .get(name.as_str())
+            .or_else(|| modules_map.get("strata"))
+            .copied()
             .map(|factory| factory())
-            .unwrap_or_else(|| modules::modules()["google"]());
+            .unwrap_or_else(|| {
+                AnyProvider::Strata(dialect_providers::modules::strata::StrataProvider::new())
+            });
         imp.title.set_subtitle(provider.prettyname());
 
         imp.instance_entry.set_visible(provider.supports_instances());

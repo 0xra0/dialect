@@ -13,19 +13,12 @@
       Translation Providers:
     </p>
     <ul>
-      <li>Google Translate</li>
-      <li>DeepL</li>
-      <li>Kagi Translate</li>
-      <li>Microsoft Translator (Bing)</li>
-      <li>Yandex Translate</li>
-      <li>Lingva Translate</li>
-      <li>LibreTranslate</li>
+      <li>Strata / any OpenAI-compatible local server</li>
     </ul>
     <p>
       Features:
     </p>
     <ul>
-      <li>Text to speech</li>
       <li>Translation history</li>
       <li>Automatic language detection</li>
       <li>Clipboard buttons</li>

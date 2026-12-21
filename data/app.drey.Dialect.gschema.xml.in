@@ -52,7 +52,7 @@
 
   <!-- Translators list schema -->
   <schema id="@app-id@.TranslatorsList" extends="@app-id@.SettingsList">
-    <override name="active">"google"</override>
+    <override name="active">"strata"</override>
   </schema>
 
   <!-- Translator schema -->
@@ -84,6 +84,6 @@
 
   <!-- TTS list schema -->
   <schema id="@app-id@.TTSList" extends="@app-id@.SettingsList">
-    <override name="active">"google"</override>
+    <override name="active">""</override>
   </schema>
 </schemalist>

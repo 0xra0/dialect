@@ -132,7 +132,11 @@ impl ProviderSettings {
         // The Python code fakes a `changed::api-key` emission so the UI
         // reloads; that is done by the caller in Rust since providers hold a
         // plain settings object.
-        self.settings.emit_by_name::<()>("changed::api-key", &[&"api-key"]);
+        self.settings.emit_by_name_with_details::<()>(
+            "changed",
+            glib::Quark::from_str("api-key"),
+            &[&"api-key"],
+        );
     }
 
     pub fn model(&self) -> String {

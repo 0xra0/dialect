@@ -277,12 +277,12 @@ mod tests {
         let names: Vec<String> = (0..list.model().n_items())
             .filter_map(|index| list.item(index).map(|item| item.name()))
             .collect();
-        assert_eq!(names.first().map(String::as_str), Some("bing"));
-        assert!(list.get_index_by_name("strata") > 0);
+        assert_eq!(names.first().map(String::as_str), Some("strata"));
+        assert_eq!(list.get_index_by_name("strata"), 0);
         assert_eq!(list.get_index_by_name("missing"), 0);
 
         let with_disabled = ProviderList::new("tts", true);
-        assert_eq!(with_disabled.item(0).unwrap().name(), "");
+        assert!(with_disabled.item(0).is_none());
     }
 
     #[test]

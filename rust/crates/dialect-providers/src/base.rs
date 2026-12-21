@@ -174,7 +174,7 @@ pub type ProviderResult<T> = Result<T, ProviderError>;
 /// helpers such as `validate_model` default to `true`.
 #[allow(async_fn_in_trait)]
 pub trait Provider {
-    /// Module name used in settings, e.g. `"google"`.
+    /// Module name used in settings, e.g. `"strata"`.
     fn name(&self) -> &'static str;
     /// Name shown in the UI.
     fn prettyname(&self) -> &'static str;
