@@ -101,17 +101,6 @@ English and Ukrainian only.
 Pull requests are welcome. This repository is Rust-only; keep clippy clean and
 run `cargo test --workspace` before submitting.
 
-### Translations
-
-Dialect has already been translated into many languages (see the
-[translations repository](https://github.com/dialect-app/po/blob/main/README.md)).
-Please help translate Dialect through
-[Weblate](https://hosted.weblate.org/engage/dialect/).
-
-<a href="https://hosted.weblate.org/engage/dialect/">
-<img src="https://hosted.weblate.org/widgets/dialect/-/dialect/multi-auto.svg" alt="Translation status" />
-</a>
-
 ## About this fork
 
 This fork replaces the Python application with a Rust GTK4/libadwaita
