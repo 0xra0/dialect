@@ -1,8 +1,9 @@
 # Dialect Rust port — handoff
 
-The repository is now Rust-only. The Python app, Python packaging files and
-flatpak Python dependencies were removed. Shared UI assets live in `ui/`
-(Blueprint files, `preferences.ui`, CSS and symbolic icons).
+The repository is now Rust-only. The Python app and Python packaging files were
+removed, and the Flatpak manifests/CI job were removed in favor of Meson.
+Shared UI assets live in `ui/` (Blueprint files, `preferences.ui`, CSS and
+symbolic icons).
 
 ## Layout
 
@@ -21,8 +22,8 @@ flatpak Python dependencies were removed. Shared UI assets live in `ui/`
 - Root Meson always builds the Rust workspace plus search provider, desktop,
   schema, D-Bus services, translations and icons. `-Dprofile=development`
   selects `.Devel` ids/version and `/app/drey/Dialect/Devel/SearchProvider`.
-- `build-aux/flatpak` has no Python dependency module; Rust SDK extension is
-  declared (Flatpak build itself still needs to be validated in that sandbox).
+- Flatpak build files were removed; the only packaging/build integration is
+  Meson (plus direct Cargo development builds). CI runs a Meson build/test job.
 
 ## Fixes completed
 
@@ -100,8 +101,6 @@ flatpak Python dependencies were removed. Shared UI assets live in `ui/`
    keyring are shared; history is not).
 4. TTS has no registered provider after the local-only cut and is hidden in the
    UI; the TTS infrastructure remains for a future local TTS backend.
-5. Flatpak manifests were cleaned of Python deps and given Rust SDK settings,
-   but a full offline Flatpak build was not run.
 
 ## Useful commands
 

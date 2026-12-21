@@ -22,34 +22,6 @@ you choose to point it at one. There are no bundled cloud translation providers.
 - Local file translation with supported text and document formats
 - Background Strata backend check (preloads/validates the backend when the app starts)
 
-## Installation
-
-The package links below install upstream Dialect and **do not include this fork's Strata provider**. Build this fork from source to use Strata.
-
-### Flathub
-
-<a href='https://flathub.org/apps/details/app.drey.Dialect'><img alt='Download on Flathub' src='https://flathub.org/api/badge?svg&locale=en'/></a>
-
-### Arch Linux
-
-The stable version is available from the official `Extra` repository: [`dialect`](https://archlinux.org/packages/extra/any/dialect/) and the latest git revision is available as an AUR package: [`dialect-git`](https://aur.archlinux.org/packages/dialect-git/)
-
-### Fedora
-
-Dialect is available for Fedora 33 and later:
-
-```bash
-sudo dnf install dialect
-```
-
-### Debian
-
-Dialect is available in Debian 12 and later:
-
-```bash
-sudo apt-get install dialect
-```
-
 ## Building
 
 This repository now contains only the Rust implementation. The GTK UI definitions

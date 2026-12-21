@@ -9,19 +9,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: codespell-project/actions-codespell@master
-  flatpak-builder:
-    name: "Flatpak Builder"
+
+  meson-build:
+    name: Meson build and tests
     runs-on: ubuntu-latest
     container:
-      image: bilelmoussaoui/flatpak-github-actions:gnome-nightly
-      options: --privileged
+      image: archlinux:latest
+      options: --user root
     steps:
-    - uses: actions/checkout@v3
-      with:
-        submodules: recursive
-    - uses: bilelmoussaoui/flatpak-github-actions/flatpak-builder@v6
-      with:
-        bundle: "dialect-devel.flatpak"
-        manifest-path: "build-aux/flatpak/app.drey.Dialect.Devel.json"
-        run-tests: "true"
-        cache-key: flatpak-builder-${{ github.sha }}
+    - uses: actions/checkout@v4
+    - name: Install build dependencies
+      run: |
+        pacman -Syu --noconfirm --needed \
+          base-devel git meson ninja blueprint-compiler cargo rust \
+          gtk4 libadwaita gtksourceview5 libspelling libsecret libsoup3 \
+          gstreamer gettext appstream desktop-file-utils
+    - name: Configure and build with Meson
+      run: |
+        meson setup builddir --prefix=/usr/local
+        meson compile -C builddir
+    - name: Run Meson validation tests
+      run: meson test -C builddir --print-errorlogs
+    - name: Test Rust workspace
+      run: |
+        cd rust
+        cargo test --workspace
