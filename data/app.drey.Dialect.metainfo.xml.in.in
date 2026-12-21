@@ -252,7 +252,6 @@
   <kudos>
     <kudo>ModernToolkit</kudo>
     <kudo>HiDpiIcon</kudo>
-    <kudo>SearchProvider</kudo>
   </kudos>
   <requires>
     <display_length compare="ge">360</display_length>

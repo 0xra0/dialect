@@ -51,9 +51,8 @@ ninja -C builddir
 sudo ninja -C builddir install
 ```
 
-The Meson build installs the main `dialect` binary, the GNOME Shell search
-provider `dialect-search-provider`, the desktop/metainfo/icon files, GSettings
-schema, D-Bus services and translations. Use `-Dprofile=development` for the
+The Meson build installs the `dialect` binary, desktop/metainfo/icon files,
+GSettings schema, D-Bus service and translations. Use `-Dprofile=development` for the
 `.Devel` application id and version suffix.
 
 For development, build and test directly with Cargo:

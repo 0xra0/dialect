@@ -35,8 +35,6 @@ mod dialog_imp {
     #[template(resource = "/app/drey/Dialect/preferences.ui")]
     pub struct PreferencesDialog {
         #[template_child]
-        pub search_provider: TemplateChild<libadwaita::SwitchRow>,
-        #[template_child]
         pub translate_accel: TemplateChild<libadwaita::ComboRow>,
         #[template_child]
         pub src_auto: TemplateChild<libadwaita::SwitchRow>,
@@ -140,10 +138,6 @@ impl PreferencesDialog {
 
         settings
             .gio()
-            .bind("sp-translation", &*imp.search_provider, "active")
-            .build();
-        settings
-            .gio()
             .bind("translate-accel", &*imp.translate_accel, "selected")
             .build();
         settings
@@ -176,10 +170,6 @@ impl PreferencesDialog {
             dialog,
             move |_| dialog.open_provider("trans")
         ));
-        if std::env::var("XDG_CURRENT_DESKTOP").as_deref() != Ok("GNOME") {
-            imp.search_provider.set_visible(false);
-        }
-
         imp.custom_default_font_size
             .connect_notify_local(Some("enable-expansion"), glib::clone!(
                 #[weak(rename_to = dialog)]

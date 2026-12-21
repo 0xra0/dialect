@@ -182,14 +182,6 @@ impl Settings {
         let _ = self.settings.set_string("color-scheme", scheme);
     }
 
-    pub fn sp_translation(&self) -> bool {
-        self.settings.boolean("sp-translation")
-    }
-
-    pub fn set_sp_translation(&self, state: bool) {
-        let _ = self.settings.set_boolean("sp-translation", state);
-    }
-
     pub fn show_pronunciation(&self) -> bool {
         self.settings.boolean("show-pronunciation")
     }

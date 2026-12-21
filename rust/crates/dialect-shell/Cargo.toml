@@ -12,10 +12,6 @@ path = "src/lib.rs"
 name = "dialect"
 path = "src/main.rs"
 
-[[bin]]
-name = "dialect-search-provider"
-path = "src/bin/search_provider.rs"
-
 [dependencies]
 dialect-session = { path = "../dialect-session" }
 dialect-documents = { path = "../dialect-documents" }

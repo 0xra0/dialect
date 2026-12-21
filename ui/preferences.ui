@@ -44,12 +44,6 @@
           <object class="AdwPreferencesGroup">
             <property name="title" translatable="yes">Behavior</property>
             <child>
-              <object class="AdwSwitchRow" id="search_provider">
-                <property name="title" translatable="yes">Show Translations in Desktop Search</property>
-                <property name="subtitle" translatable="yes">Send desktop searches to the local translation server</property>
-              </object>
-            </child>
-            <child>
               <object class="AdwComboRow" id="translate_accel">
                 <property name="title" translatable="yes">Translation Shortcut</property>
                 <property name="subtitle" translatable="yes">The unselected choice will be used for line break.</property>

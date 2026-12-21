@@ -9,7 +9,6 @@ pub mod document_flow;
 pub mod locale;
 pub mod models;
 pub mod preferences;
-pub mod search_provider;
 pub mod settings;
 pub mod shortcuts;
 pub mod widgets;

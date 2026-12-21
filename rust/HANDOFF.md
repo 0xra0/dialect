@@ -7,9 +7,8 @@ symbolic icons).
 
 ## Layout
 
-- `rust/crates/dialect-shell` — GTK4/libadwaita app, `dialect` binary, search
-  provider binary, settings, models, locale, document flow, preferences and
-  widgets. `build.rs` compiles `ui/`, embeds GResource/appdata, compiles the
+- `rust/crates/dialect-shell` — GTK4/libadwaita app, `dialect` binary,
+  settings, models, locale, document flow, preferences and widgets. `build.rs` compiles `ui/`, embeds GResource/appdata, compiles the
   schema and converts `shortcuts.ui` into a Builder-loadable UI.
 - `rust/crates/dialect-providers` — the single local OpenAI-compatible
   provider (`strata` compatibility name) and provider settings/keyring handling.
@@ -19,9 +18,9 @@ symbolic icons).
   temporary files.
 - `ui/` — shared Blueprint/CSS/icon sources; `data/` — desktop, metainfo,
   schema, icons, D-Bus service; `po/` — gettext catalogs.
-- Root Meson always builds the Rust workspace plus search provider, desktop,
-  schema, D-Bus services, translations and icons. `-Dprofile=development`
-  selects `.Devel` ids/version and `/app/drey/Dialect/Devel/SearchProvider`.
+- Root Meson always builds the Rust workspace plus desktop, schema, D-Bus
+  service, translations and icons. `-Dprofile=development` selects `.Devel`
+  ids/version.
 - Flatpak build files were removed; the only packaging/build integration is
   Meson (plus direct Cargo development builds). CI runs a Meson build/test job.
 
@@ -45,7 +44,8 @@ symbolic icons).
   LibreTranslate, Lingva), all TTS/speech infrastructure and GStreamer
   dependencies were removed. Only the local OpenAI-compatible provider remains.
 - Live translation was removed; translation is always explicit (Ctrl+Enter or
-  the Translate button). Desktop search remains an opt-in switch.
+  the Translate button). GNOME Shell search-provider integration and its
+  desktop-search switch were removed for the Hyprland-only setup.
 - The remaining provider now sends a standard OpenAI payload (`model`,
   `messages`, `temperature`, `stream`) without Strata-specific fields, accepts
   string or array `message.content`, supports `/v1`-suffixed base URLs and
@@ -56,20 +56,16 @@ symbolic icons).
 
 ## Verification performed
 
-- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 43 tests pass, zero
+- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 40 tests pass, zero
   failures (plus 2 opt-in ignored real Strata tests) (documents, providers, shell, GTK templates, locale, document flow,
-  search provider, theme, preferences).
+  theme, preferences).
 - `cargo clippy --workspace --all-targets`: clean.
-- Meson fresh setup/build/install produces `bin/dialect`,
-  `bin/dialect-search-provider`, desktop/metainfo/icons, GSettings schema,
-  DBus services and `.SearchProvider.ini`; `meson test` validates desktop,
+- Meson fresh setup/build/install produces `bin/dialect`, desktop/metainfo/icons,
+  GSettings schema and the main D-Bus service; `meson test` validates desktop,
   schema and appstream files. Development profile installs `.Devel` files.
 - Installed desktop/DBus activation tested under an isolated D-Bus session and
-  Xvfb: `org.freedesktop.Application.Activate` starts the window; installed
-  `.service` auto-activates `dialect-search-provider`.
+  Xvfb: `org.freedesktop.Application.Activate` starts the window.
 - Real Strata server (port 8087) tested:
-  - search provider: `Hello world` → `Привіт, світ` with correct metainfo and
-    clipboard metadata;
   - ignored integration tests (`real_strata.rs`): `en→uk` JSON document
     translation (`Привіт`, `Доброго ранку`), `uk→en` sentence
     (`Привіт, як справи?` → `Hello, how are you?`), instance/model validation;
@@ -85,23 +81,18 @@ symbolic icons).
   Bearer API-key header, exact standard request fields, model selection and
   array-content response parsing.
 - Shortcuts window rendered from Blueprint resource (OCR verified Translator,
-  Navigation, General groups).
+  General groups).
 - Preferences dialog and provider settings subpage rendered (OCR verified
   Providers, Strata (Local AI), Behavior, Instance URL/model rows).
 - Theme switcher test updates GSettings and Adwaita style manager
   (auto/light/dark).
 - Locale test with compiled Ukrainian catalogs verified `gettext`/`pgettext`.
-- Search provider live path tested with a local fake OpenAI-compatible HTTP
-  server before real Strata testing (including clipboard `ActivateResult` and
-  `LaunchSearch` via fake sibling binary).
 
 ## Remaining / environment-specific checks
 
-1. GNOME Shell search-provider UI integration cannot be tested on Hyprland;
-   the D-Bus interface and `.SearchProvider` service activation are tested.
-2. API character-usage bar (`api_char_usage`) is implemented but was not
+1. API character-usage bar (`api_char_usage`) is implemented but was not
    exercised against a live paid API provider.
-3. Provider settings validation uses a fresh provider instance (GSettings and
+2. Provider settings validation uses a fresh provider instance (GSettings and
    keyring are shared; history is not).
 
 ## Useful commands
