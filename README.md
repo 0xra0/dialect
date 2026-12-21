@@ -3,9 +3,9 @@
 # Dialect + Strata (Rust)
 
 A Rust-only fork of [Dialect](https://github.com/dialect-app/dialect), the GNOME
-translation app. It is local-only: translations go through **Strata** or any
-OpenAI-compatible `/v1` server such as Ollama, llama.cpp server, LM Studio or
-vLLM. There are no bundled cloud translation providers.
+translation app. It is local-only and Strata-first: translations go through
+**Strata**, with support for any OpenAI-compatible `/v1` server. There are no
+bundled cloud translation providers.
 
 ![Dialect](preview.png?raw=true)
 
@@ -71,9 +71,9 @@ cargo run -p dialect-shell
 
 ## Configuring a local OpenAI-compatible server
 
-1. Start any OpenAI-compatible server and load a translation-capable model, for
-   example [Strata](https://github.com/Niko1221/Strata), Ollama, llama.cpp
-   server, LM Studio or vLLM. The provider uses `/v1/models` and
+1. Start [Strata](https://github.com/Niko1221/Strata) and load a
+   translation-capable model, or point the provider at another
+   OpenAI-compatible server. The provider uses `/v1/models` and
    `/v1/chat/completions`.
 2. Open **Preferences → Translation Provider** and select **Strata (Local AI)**
    (the single bundled local provider).

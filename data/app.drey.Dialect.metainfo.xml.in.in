@@ -13,7 +13,7 @@
       Translation Providers:
     </p>
     <ul>
-      <li>Strata / any OpenAI-compatible local server</li>
+      <li>Strata local translation with support for any OpenAI-compatible server</li>
     </ul>
     <p>
       Features:
