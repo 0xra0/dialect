@@ -78,6 +78,9 @@ symbolic icons).
 - Real document UI flow with portal-gtk file chooser under Xvfb:
   `input.json` translated via real Strata and saved as `input.uk.json` with
   `{"title":"Привіт","note":"Доброго ранку"}`.
+- Confirmed on the real Hyprland desktop by the user: real Strata translation
+  works, document translation works, and the Hyprland file-selection dialog
+  works.
 - Generic strict OpenAI-compatible fake server test: verified `/v1` URL,
   Bearer API-key header, exact standard request fields, model selection and
   array-content response parsing.
