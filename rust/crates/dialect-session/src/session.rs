@@ -172,9 +172,8 @@ impl Http {
         Ok(parsed)
     }
 
-    /// POST with a pre-built body (already form-encoded), returning status and
-    /// body. Used where the caller, not the JSON encoder, owns the wire
-    /// format — e.g. gTTS-compatible `f.req=...&` payloads.
+    /// POST with a pre-built body, returning status and body. Used where the
+    /// caller, not the JSON encoder, owns the wire format.
     pub async fn post_raw_body(
         &self,
         url: &str,

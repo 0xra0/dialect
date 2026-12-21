@@ -394,15 +394,6 @@ template $DialectWindow : Adw.ApplicationWindow {
                   icon-name: "edit-paste-symbolic";
                 }
 
-                $SpeechButton src_speech_btn {
-                  action-name: "win.listen-src";
-                  tooltip-text: _("Listen");
-
-                  styles [
-                    "flat",
-                  ]
-                }
-
                 Label char_counter {
                   margin-start: 4;
                   margin-end: 4;
@@ -510,15 +501,6 @@ template $DialectWindow : Adw.ApplicationWindow {
                       action-name: "win.suggest";
                       tooltip-text: _("Suggest Translation");
                       icon-name: "document-edit-symbolic";
-                    }
-
-                    $SpeechButton dest_speech_btn {
-                      action-name: "win.listen-dest";
-                      tooltip-text: _("Listen");
-
-                      styles [
-                        "flat",
-                      ]
                     }
 
                     styles [

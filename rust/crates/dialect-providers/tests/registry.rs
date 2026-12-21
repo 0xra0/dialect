@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The registry exposes only the local OpenAI-compatible provider.
 
-use dialect_providers::modules::{modules, translators, tts};
+use dialect_providers::modules::{modules, translators};
 
 #[test]
 fn registry_matches_declared_names() {
@@ -17,7 +17,5 @@ fn registry_matches_declared_names() {
 #[test]
 fn capability_registries_are_partitions_of_modules() {
     let trans: Vec<_> = translators().keys().copied().collect();
-    let speech: Vec<_> = tts().keys().copied().collect();
     assert_eq!(trans, vec!["strata"]);
-    assert!(speech.is_empty(), "no TTS provider should be registered");
 }

@@ -18,7 +18,6 @@ const BLUEPRINTS: &[&str] = &[
     "widgets/lang_selector.blp",
     "widgets/lang_row.blp",
     "widgets/provider_preferences.blp",
-    "widgets/speech_button.blp",
     "widgets/theme_switcher.blp",
 ];
 
@@ -115,7 +114,6 @@ fn main() {
     <file compressed="true">widgets/lang_row.ui</file>
     <file compressed="true">widgets/lang_selector.ui</file>
     <file compressed="true">widgets/provider_preferences.ui</file>
-    <file compressed="true">widgets/speech_button.ui</file>
     <file compressed="true">widgets/theme_switcher.ui</file>
     <file compressed="true">appdata.xml</file>
   </gresource>

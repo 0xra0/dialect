@@ -42,9 +42,10 @@ symbolic icons).
   `style-dark.css` removed.
 - All clippy warnings fixed (`cargo clippy --workspace --all-targets` is clean).
 - Cloud translation providers (Google, DeepL, Kagi, Bing, Yandex,
-  LibreTranslate, Lingva) and their TTS modules were removed. Only the local
-  OpenAI-compatible provider remains; TTS rows/buttons hide when no TTS
-  provider is registered.
+  LibreTranslate, Lingva), all TTS/speech infrastructure and GStreamer
+  dependencies were removed. Only the local OpenAI-compatible provider remains.
+- Live translation was removed; translation is always explicit (Ctrl+Enter or
+  the Translate button). Desktop search remains an opt-in switch.
 - The remaining provider now sends a standard OpenAI payload (`model`,
   `messages`, `temperature`, `stream`) without Strata-specific fields, accepts
   string or array `message.content`, supports `/v1`-suffixed base URLs and
@@ -55,9 +56,9 @@ symbolic icons).
 
 ## Verification performed
 
-- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 45 tests pass, zero
+- `cargo test --workspace` under Xvfb/`GDK_BACKEND=x11`: 43 tests pass, zero
   failures (plus 2 opt-in ignored real Strata tests) (documents, providers, shell, GTK templates, locale, document flow,
-  search provider, theme, speech button).
+  search provider, theme, preferences).
 - `cargo clippy --workspace --all-targets`: clean.
 - Meson fresh setup/build/install produces `bin/dialect`,
   `bin/dialect-search-provider`, desktop/metainfo/icons, GSettings schema,
@@ -81,7 +82,7 @@ symbolic icons).
   Bearer API-key header, exact standard request fields, model selection and
   array-content response parsing.
 - Shortcuts window rendered from Blueprint resource (OCR verified Translator,
-  Text-to-Speech, Navigation, General groups).
+  Navigation, General groups).
 - Preferences dialog and provider settings subpage rendered (OCR verified
   Providers, Strata (Local AI), Behavior, Instance URL/model rows).
 - Theme switcher test updates GSettings and Adwaita style manager
@@ -99,8 +100,6 @@ symbolic icons).
    exercised against a live paid API provider.
 3. Provider settings validation uses a fresh provider instance (GSettings and
    keyring are shared; history is not).
-4. TTS has no registered provider after the local-only cut and is hidden in the
-   UI; the TTS infrastructure remains for a future local TTS backend.
 
 ## Useful commands
 
@@ -110,7 +109,6 @@ cargo test --workspace
 cargo clippy --workspace --all-targets
 # Opt-in real backend tests (configure provider in GSettings/keyfile first)
 cargo test -p dialect-shell --test real_strata -- --ignored --nocapture
-cargo test -p dialect-shell --test real_tts -- --ignored --nocapture
 ```
 
 Meson install: `meson setup builddir --prefix=/usr/local && ninja -C builddir && meson install -C builddir`.

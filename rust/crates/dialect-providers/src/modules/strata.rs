@@ -197,7 +197,7 @@ impl Provider for StrataProvider {
     async fn init_trans(&mut self) -> ProviderResult<()> {
         for (code, name) in [("en", "English"), ("uk", "Ukrainian")] {
             let normalized = self.normalize_lang_code(code);
-            self.langs.add_lang(code, normalized, Some(name), true, true, false);
+            self.langs.add_lang(code, normalized, Some(name), true, true);
         }
         Ok(())
     }

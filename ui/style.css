@@ -107,17 +107,6 @@ actionbar.flat > revealer > box {
   color: var(--accent-fg-color);
 }
 
-/* Speech Button */
-.speech-button {
-  padding: 0;
-}
-.speech-button image {
-  padding: 5px 9px;
-}
-.speech-button progressbar trough {
-  min-width: 34px;
-}
-
 /* Set GtkSourceView Caret Color */
 .dialect-sourceview {
   caret-color: var(--view-fg-color);

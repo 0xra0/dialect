@@ -35,7 +35,6 @@ conf.set('object_path', object_path)
 
 message('Looking for dependencies')
 dependency('glib-2.0')
-dependency('gstreamer-1.0', version: '>= 1.18')
 dependency('gtk4', version: '>= 4.17.5')
 dependency('gtksourceview-5')
 dependency('libadwaita-1', version: '>= 1.7')

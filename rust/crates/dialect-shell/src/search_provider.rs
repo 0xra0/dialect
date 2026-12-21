@@ -166,9 +166,9 @@ async fn get_initial_result_set(
 ) -> Vec<String> {
     let text = terms.join(" ");
     let settings = Settings::get();
-    let live_enabled = settings.live_translation() && settings.sp_translation();
+    let enabled = settings.sp_translation();
 
-    if !live_enabled {
+    if !enabled {
         return vec![disabled_message(&text, &provider_prettyname())];
     }
 

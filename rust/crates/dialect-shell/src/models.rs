@@ -208,11 +208,10 @@ pub struct ProviderList {
 }
 
 impl ProviderList {
-    /// `p_type` is `"translators"`, `"tts"` or `""` (all providers).
+    /// `p_type` is `"translators"` or `""` (all providers).
     pub fn new(p_type: &str, show_disabled: bool) -> Self {
         let entries = match p_type {
             "translators" => modules::translators(),
-            "tts" => modules::tts(),
             _ => modules::modules(),
         };
         let store = gio::ListStore::new::<ProviderObject>();
@@ -281,8 +280,6 @@ mod tests {
         assert_eq!(list.get_index_by_name("strata"), 0);
         assert_eq!(list.get_index_by_name("missing"), 0);
 
-        let with_disabled = ProviderList::new("tts", true);
-        assert!(with_disabled.item(0).is_none());
     }
 
     #[test]

@@ -53,7 +53,6 @@ pub(crate) mod test_support {
 
     pub fn with_gtk<F: FnOnce() + Send + 'static>(f: F) {
         crate::settings::ensure_schema_env();
-        let _ = gstreamer::init();
         static RESOURCES: std::sync::Once = std::sync::Once::new();
         RESOURCES.call_once(|| {
             gio::resources_register_include!("dialect.gresource").unwrap();

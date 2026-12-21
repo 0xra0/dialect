@@ -35,8 +35,6 @@ mod dialog_imp {
     #[template(resource = "/app/drey/Dialect/preferences.ui")]
     pub struct PreferencesDialog {
         #[template_child]
-        pub live_translation: TemplateChild<libadwaita::ExpanderRow>,
-        #[template_child]
         pub search_provider: TemplateChild<libadwaita::SwitchRow>,
         #[template_child]
         pub translate_accel: TemplateChild<libadwaita::ComboRow>,
@@ -47,17 +45,12 @@ mod dialog_imp {
         #[template_child]
         pub translator_config: TemplateChild<gtk4::Button>,
         #[template_child]
-        pub tts: TemplateChild<libadwaita::ComboRow>,
-        #[template_child]
-        pub tts_config: TemplateChild<gtk4::Button>,
-        #[template_child]
         pub custom_default_font_size: TemplateChild<libadwaita::ExpanderRow>,
         #[template_child]
         pub default_font_size: TemplateChild<libadwaita::SpinRow>,
 
         pub window: RefCell<Option<DialectWindow>>,
         pub translator_list: RefCell<Option<ProviderList>>,
-        pub tts_list: RefCell<Option<ProviderList>>,
     }
 
     #[glib::object_subclass]
@@ -93,11 +86,6 @@ mod dialog_imp {
                 .and_then(|object| object.downcast::<super::PreferencesDialog>().ok())
         }
 
-        #[template_callback(function)]
-        fn is_not_true(boolean: bool) -> bool {
-            !boolean
-        }
-
         #[template_callback(name = "_switch_translator")]
         fn switch_translator(row: &libadwaita::ComboRow, _pspec: &glib::ParamSpec) {
             let Some(dialog) = Self::dialog_of(row.upcast_ref()) else { return };
@@ -121,32 +109,6 @@ mod dialog_imp {
             );
             if name != Settings::get().active_translator() {
                 Settings::get().set_active_translator(&name);
-            }
-        }
-
-        #[template_callback(name = "_switch_tts")]
-        fn switch_tts(row: &libadwaita::ComboRow, _pspec: &glib::ParamSpec) {
-            let Some(dialog) = Self::dialog_of(row.upcast_ref()) else { return };
-            let imp = dialog.imp();
-            let Some(name) = imp
-                .tts_list
-                .borrow()
-                .as_ref()
-                .and_then(|list| list.item(row.selected()))
-                .map(|item| item.name())
-            else {
-                return;
-            };
-            imp.tts_config.set_sensitive(
-                imp.tts_list
-                    .borrow()
-                    .as_ref()
-                    .and_then(|list| list.item(row.selected()))
-                    .map(|item| item.has_settings())
-                    .unwrap_or(false),
-            );
-            if name != Settings::get().active_tts() {
-                Settings::get().set_active_tts(&name);
             }
         }
 
@@ -176,10 +138,6 @@ impl PreferencesDialog {
         *imp.window.borrow_mut() = Some(window.clone());
         let settings = Settings::get();
 
-        settings
-            .gio()
-            .bind("live-translation", &*imp.live_translation, "enable-expansion")
-            .build();
         settings
             .gio()
             .bind("sp-translation", &*imp.search_provider, "active")
@@ -213,32 +171,11 @@ impl PreferencesDialog {
         );
         *imp.translator_list.borrow_mut() = Some(translator_list);
 
-        let tts_list = ProviderList::new("tts", true);
-        let tts_index = tts_list.get_index_by_name(&settings.active_tts());
-        imp.tts.set_model(Some(tts_list.model()));
-        imp.tts.set_selected(tts_index);
-        imp.tts_config.set_sensitive(
-            tts_list
-                .item(tts_index)
-                .map(|item| item.has_settings())
-                .unwrap_or(false),
-        );
-        if tts_list.item(0).is_none() {
-            imp.tts.set_visible(false);
-        }
-        *imp.tts_list.borrow_mut() = Some(tts_list);
-
         imp.translator_config.connect_clicked(glib::clone!(
             #[weak(rename_to = dialog)]
             dialog,
             move |_| dialog.open_provider("trans")
         ));
-        imp.tts_config.connect_clicked(glib::clone!(
-            #[weak(rename_to = dialog)]
-            dialog,
-            move |_| dialog.open_provider("tts")
-        ));
-
         if std::env::var("XDG_CURRENT_DESKTOP").as_deref() != Ok("GNOME") {
             imp.search_provider.set_visible(false);
         }
@@ -463,11 +400,7 @@ impl ProviderPreferences {
         let imp = page.imp();
         *imp.scope.borrow_mut() = scope.to_string();
         *imp.dialog.borrow_mut() = Some(dialog.clone());
-        let name = if scope == "tts" {
-            Settings::get().active_tts()
-        } else {
-            Settings::get().active_translator()
-        };
+        let name = Settings::get().active_translator();
         let modules_map = modules::modules();
         let provider = modules_map
             .get(name.as_str())

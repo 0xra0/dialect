@@ -20,7 +20,6 @@ pub struct ShortcutsWindow {
 
 fn update_translate_shortcut(shortcut: &gtk4::ShortcutsShortcut) {
     let settings = Settings::get();
-    shortcut.set_visible(!settings.live_translation());
     shortcut.set_accelerator(Some(settings.translate_accel()));
 }
 

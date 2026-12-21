@@ -37,7 +37,6 @@ into the binary by `build.rs`.
 - libsoup (>= 3.0) `libsoup`
 - libsecret `libsecret-1`
 - libspelling `libspelling-1`
-- GStreamer 1.0 `gstreamer`
 - blueprint-compiler
 - Meson `meson`, Ninja `ninja`
 - gettext tools (`msgfmt`, `xgettext`, `msgmerge`)

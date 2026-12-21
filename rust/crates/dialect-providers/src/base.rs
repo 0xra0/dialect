@@ -23,7 +23,6 @@ pub struct Capabilities(u8);
 
 impl Capabilities {
     pub const TRANSLATION: Self = Self(1 << 0);
-    pub const TTS: Self = Self(1 << 1);
     pub const DEFINITIONS: Self = Self(1 << 2);
     pub const NONE: Self = Self(0);
 
@@ -233,14 +232,7 @@ pub trait Provider {
     async fn init_trans(&mut self) -> ProviderResult<()> {
         Err(ProviderError::new("Translation is not implemented for this provider"))
     }
-    async fn init_tts(&mut self) -> ProviderResult<()> {
-        Err(ProviderError::new("Text-to-speech is not implemented for this provider"))
-    }
     async fn translate(&mut self, request: TranslationRequest) -> ProviderResult<Translation>;
-    async fn speech(&mut self, text: &str, language: &str) -> ProviderResult<std::path::PathBuf> {
-        let _ = (text, language);
-        Err(ProviderError::new("Speech is not implemented for this provider"))
-    }
     async fn suggest(&mut self, text: &str, src: &str, dest: &str, suggestion: &str) -> ProviderResult<bool> {
         let _ = (text, src, dest, suggestion);
         Err(ProviderError::new("Suggestions are not supported by this provider"))
@@ -378,7 +370,6 @@ fn urlencode(s: &str) -> String {
 pub struct LangRegistry {
     pub src_languages: Vec<String>,
     pub dest_languages: Vec<String>,
-    pub tts_languages: Vec<String>,
     nonstandard_langs: HashMap<String, String>,
     pub languages_names: HashMap<String, String>,
 }
@@ -388,7 +379,6 @@ impl LangRegistry {
         Self {
             src_languages: Vec::new(),
             dest_languages: Vec::new(),
-            tts_languages: Vec::new(),
             nonstandard_langs: HashMap::new(),
             languages_names: HashMap::new(),
         }
@@ -406,16 +396,12 @@ impl LangRegistry {
         name: Option<&str>,
         trans_src: bool,
         trans_dest: bool,
-        tts: bool,
     ) {
         if trans_src {
             self.src_languages.push(code.clone());
         }
         if trans_dest {
             self.dest_languages.push(code.clone());
-        }
-        if tts {
-            self.tts_languages.push(code.clone());
         }
         if code != original_code && !self.nonstandard_langs.contains_key(&code) {
             self.nonstandard_langs.insert(code.clone(), original_code.to_string());

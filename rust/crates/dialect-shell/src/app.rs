@@ -88,9 +88,6 @@ mod imp {
     impl ApplicationImpl for DialectApplication {
         fn startup(&self) {
             self.parent_startup();
-            if let Err(err) = gstreamer::init() {
-                log::error!("Failed to initialize GStreamer: {err}");
-            }
             self.obj().start_strata_preload(false);
         }
 
@@ -189,9 +186,7 @@ impl DialectApplication {
         self.set_accels_for_action("win.font-size-dec", &["<Primary>minus", "<Primary>KP_Subtract"]);
         self.set_accels_for_action("win.paste", &["<Primary><Shift>V"]);
         self.set_accels_for_action("win.copy", &["<Primary><Shift>C"]);
-        self.set_accels_for_action("win.listen-dest", &["<Primary>L"]);
         self.set_accels_for_action("win.translate-file", &["<Primary>O"]);
-        self.set_accels_for_action("win.listen-src", &["<Primary><Shift>L"]);
         self.set_accels_for_action("win.show-help-overlay", &["<Primary>question"]);
     }
 

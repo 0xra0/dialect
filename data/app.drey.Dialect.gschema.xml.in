@@ -12,9 +12,6 @@
       </choices>
       <default>"auto"</default>
     </key>
-    <key type="b" name="live-translation">
-        <default>false</default>
-    </key>
     <key type="b" name="sp-translation">
       <default>false</default>
     </key>
@@ -36,7 +33,6 @@
         <default>0</default>
     </key>
 
-    <child name="tts" schema="@app-id@.TTSList" />
     <child name="translators" schema="@app-id@.TranslatorsList" />
   </schema>
 
@@ -82,8 +78,4 @@
     </key>
   </schema>
 
-  <!-- TTS list schema -->
-  <schema id="@app-id@.TTSList" extends="@app-id@.SettingsList">
-    <override name="active">""</override>
-  </schema>
 </schemalist>

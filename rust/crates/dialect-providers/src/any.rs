@@ -13,7 +13,6 @@
 //! invocation below; the registry in `modules` is the other place.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
 
 use crate::base::*;
 use crate::modules::strata::StrataProvider;
@@ -88,10 +87,6 @@ impl AnyProvider {
 
     pub fn lang_comp(&self) -> LangComparison {
         delegate!(self, lang_comp())
-    }
-
-    pub fn tts_languages(&self) -> Vec<String> {
-        self.langs().tts_languages.clone()
     }
 
     // --- feature helpers -------------------------------------------------
@@ -199,16 +194,8 @@ impl AnyProvider {
         delegate!(self, init_trans().await)
     }
 
-    pub async fn init_tts(&mut self) -> ProviderResult<()> {
-        delegate!(self, init_tts().await)
-    }
-
     pub async fn translate(&mut self, request: TranslationRequest) -> ProviderResult<Translation> {
         delegate!(self, translate(request).await)
-    }
-
-    pub async fn speech(&mut self, text: &str, language: &str) -> ProviderResult<PathBuf> {
-        delegate!(self, speech(text, language).await)
     }
 
     pub async fn suggest(&mut self, text: &str, src: &str, dest: &str, suggestion: &str) -> ProviderResult<bool> {

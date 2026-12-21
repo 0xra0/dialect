@@ -13,9 +13,9 @@ cargo clippy --workspace --all-targets
 
 GTK template tests run on a dedicated GTK thread under a display; they skip
 cleanly in headless environments without one. Opt-in tests that need a running
-Strata server or network TTS are marked `#[ignore]` and can be run with
+Strata/OpenAI-compatible server are marked `#[ignore]` and can be run with
 `cargo test -p dialect-shell --test real_strata -- --ignored` once the
-corresponding backend is configured.
+server is configured.
 
 ## Code Style
 

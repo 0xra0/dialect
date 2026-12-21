@@ -10,7 +10,6 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use gio::prelude::*;
-use gstreamer::prelude::*;
 use gtk4::glib;
 use gtk4::prelude::*;
 use gtk4::subclass::prelude::*;
@@ -26,14 +25,8 @@ use crate::document_flow;
 use crate::models::{gettext, LanguageList};
 use crate::settings::Settings;
 use crate::utils::{find_item_match, first_exclude, remember_lang};
-use crate::widgets::{LangSelector, SpeechButton, TextView, ThemeSwitcher};
+use crate::widgets::{LangSelector, TextView, ThemeSwitcher};
 
-#[derive(Clone, Debug)]
-pub struct OngoingSpeech {
-    text: String,
-    lang: String,
-    called_from: &'static str,
-}
 
 #[derive(Clone, Debug)]
 struct NotificationAction {
@@ -89,8 +82,6 @@ mod imp {
         #[template_child]
         pub paste_btn: TemplateChild<gtk4::Button>,
         #[template_child]
-        pub src_speech_btn: TemplateChild<SpeechButton>,
-        #[template_child]
         pub translate_btn: TemplateChild<gtk4::Button>,
         #[template_child]
         pub dest_box: TemplateChild<gtk4::Box>,
@@ -111,8 +102,6 @@ mod imp {
         #[template_child]
         pub copy_btn: TemplateChild<gtk4::Button>,
         #[template_child]
-        pub dest_speech_btn: TemplateChild<SpeechButton>,
-        #[template_child]
         pub toast_overlay: TemplateChild<libadwaita::ToastOverlay>,
         #[template_child]
         pub win_key_ctrlr: TemplateChild<gtk4::EventControllerKey>,
@@ -123,12 +112,6 @@ mod imp {
         pub selection_translation_queued: Cell<bool>,
 
         pub translator: Rc<RefCell<Option<AnyProvider>>>,
-        pub tts: Rc<RefCell<Option<AnyProvider>>>,
-        pub speech_provider_failed: Cell<bool>,
-        pub current_speech: RefCell<Option<OngoingSpeech>>,
-        pub speech_loading: Cell<bool>,
-        pub player: RefCell<Option<gstreamer::Element>>,
-        pub bus_watch: RefCell<Option<gstreamer::bus::BusWatchGuard>>,
         pub spell_checker: RefCell<Option<libspelling::Checker>>,
         pub spell_adapter: RefCell<Option<libspelling::TextBufferAdapter>>,
 
@@ -159,7 +142,6 @@ mod imp {
         fn class_init(klass: &mut Self::Class) {
             // Register the custom widget types before the template is built.
             LangSelector::static_type();
-            SpeechButton::static_type();
             TextView::static_type();
             klass.bind_template();
             klass.bind_template_callbacks();
@@ -227,11 +209,9 @@ impl DialectWindow {
         self.setup_actions();
         self.setup_selectors();
         self.setup_translation();
-        self.setup_player();
         self.setup_spell_checking();
 
         self.load_translator();
-        self.load_tts();
 
         Settings::get().connect_provider_changed(glib::clone!(
             #[weak(rename_to = window)]
@@ -255,9 +235,7 @@ impl DialectWindow {
             ("forward", false),
             ("clear", false),
             ("copy", false),
-            ("listen-dest", false),
             ("suggest", false),
-            ("listen-src", false),
             ("translation", false),
         ];
         for &(name, enabled) in actions {
@@ -279,14 +257,11 @@ impl DialectWindow {
         self.connect_action("to", |window| window.imp().dest_lang_selector.popup());
         self.connect_action("clear", |window| {
             window.imp().src_text.buffer().set_text("");
-            window.imp().src_text.buffer().emit_by_name::<()>("end-user-action", &[]);
         });
         self.connect_action("font-size-inc", |window| window.imp().src_text.font_size_inc());
         self.connect_action("font-size-dec", |window| window.imp().src_text.font_size_dec());
         self.connect_action("paste", Self::on_paste_action);
         self.connect_action("copy", Self::on_copy_action);
-        self.connect_action("listen-src", Self::on_src_listen_action);
-        self.connect_action("listen-dest", Self::on_dest_listen_action);
         self.connect_action("suggest", Self::on_suggest_action);
         self.connect_action("suggest-ok", Self::on_suggest_ok_action);
         self.connect_action("suggest-cancel", |window| window.on_suggest_cancel());
@@ -319,36 +294,6 @@ impl DialectWindow {
         }
     }
 
-    fn setup_player(&self) {
-        let player = match gstreamer::ElementFactory::make("playbin").name("player").build() {
-            Ok(player) => player,
-            Err(err) => {
-                log::warn!("Text-to-speech playback unavailable: {err}");
-                return;
-            }
-        };
-        if let Some(bus) = player.bus() {
-            let window = self.downgrade();
-            match bus.add_watch_local(move |_bus, message| {
-                match message.type_() {
-                    gstreamer::MessageType::Eos => {}
-                    gstreamer::MessageType::Error => {
-                        log::warn!("Error while playing speech: {:?}", message.structure());
-                    }
-                    _ => return glib::ControlFlow::Continue,
-                }
-                if let Some(window) = window.upgrade() {
-                    window.speech_reset(true);
-                }
-                glib::ControlFlow::Continue
-            }) {
-                Ok(guard) => *self.imp().bus_watch.borrow_mut() = Some(guard),
-                Err(err) => log::warn!("Could not watch playback bus: {err}"),
-            }
-        }
-        self.imp().player.replace(Some(player));
-    }
-
     fn setup_selectors(&self) {
         let imp = self.imp();
         imp.src_lang_selector.bind_models(&imp.src_lang_model, &imp.src_recent_lang_model);
@@ -372,18 +317,6 @@ impl DialectWindow {
             #[weak(rename_to = window)]
             self,
             move |_| window.on_src_text_changed()
-        ));
-        imp.src_text.buffer().connect_local("end-user-action", false, glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            #[upgrade_or]
-            None,
-            move |_| {
-                if Settings::get().live_translation() {
-                    window.on_translation();
-                }
-                None
-            }
         ));
         imp.dest_text.buffer().connect_changed(glib::clone!(
             #[weak(rename_to = window)]
@@ -441,10 +374,8 @@ impl DialectWindow {
     // --- provider loading --------------------------------------------------
 
     fn reload_provider(&self, kind: &str) {
-        match kind {
-            "translator" => self.load_translator(),
-            "tts" => self.load_tts(),
-            _ => {}
+        if kind == "translator" {
+            self.load_translator();
         }
     }
 
@@ -607,60 +538,6 @@ impl DialectWindow {
             }
         }
         imp.main_stack.set_visible_child_name("api-key");
-    }
-
-    fn load_tts(&self) {
-        let imp = self.imp();
-        imp.src_speech_btn.loading();
-        imp.dest_speech_btn.loading();
-        let name = Settings::get().active_tts();
-        if name.is_empty() {
-            imp.tts.replace(None);
-            imp.src_speech_btn.set_visible(false);
-            imp.dest_speech_btn.set_visible(false);
-            return;
-        }
-        let Some(factory) = modules::tts().get(name.as_str()).copied() else {
-            return;
-        };
-        imp.src_speech_btn.set_visible(true);
-        imp.dest_speech_btn.set_visible(true);
-        let provider = factory();
-        imp.tts.replace(Some(provider));
-
-        let window = self.clone();
-        glib::spawn_future_local(async move {
-            let imp = window.imp();
-            let mut provider = match imp.tts.borrow_mut().take() {
-                Some(provider) => provider,
-                None => return,
-            };
-            let result = provider.init_tts().await;
-            imp.tts.replace(Some(provider));
-            match result {
-                Ok(()) => {
-                    imp.speech_provider_failed.set(false);
-                    imp.src_speech_btn.ready();
-                    imp.dest_speech_btn.ready();
-                    window.check_speech_enabled();
-                }
-                Err(err) => {
-                    log::error!("{err}");
-                    let request_error = matches!(err, ProviderError::Request(_));
-                    let button_text = gettext("Failed loading the text-to-speech service. Retry?");
-                    let toast_text = if request_error {
-                        gettext("Failed loading the text-to-speech service, check for network issues")
-                    } else {
-                        gettext("Failed loading the text-to-speech service")
-                    };
-                    imp.speech_provider_failed.set(true);
-                    imp.src_speech_btn.error(&button_text);
-                    imp.dest_speech_btn.error(&button_text);
-                    window.send_notification(&toast_text, None, false, 5);
-                    window.check_speech_enabled();
-                }
-            }
-        });
     }
 
     // --- notifications -----------------------------------------------------
@@ -837,8 +714,6 @@ impl DialectWindow {
                     log::error!("{err}");
                     imp.trans_warning.set_visible(true);
                     window.set_action_enabled("copy", false);
-                    window.set_action_enabled("listen-src", false);
-                    window.set_action_enabled("listen-dest", false);
                     let (text, action) = match err {
                         ProviderError::Request(_) => (
                             gettext("Translation failed, check for network issues"),
@@ -1002,34 +877,6 @@ impl DialectWindow {
         }
     }
 
-    fn check_speech_enabled(&self) {
-        let imp = self.imp();
-        let Some(tts) = imp.tts.borrow().as_ref().map(|p| p.tts_languages()) else { return };
-        let current = imp.current_speech.borrow();
-        let playing_src = current.as_ref().map(|s| s.called_from == "src").unwrap_or(false);
-        let playing_dest = current.as_ref().map(|s| s.called_from == "dest").unwrap_or(false);
-        let failed = imp.speech_provider_failed.get();
-        let loading = imp.speech_loading.get();
-        let src_selected = imp.src_lang_selector.selected();
-        let dest_selected = imp.dest_lang_selector.selected();
-        self.set_action_enabled(
-            "listen-src",
-            failed
-                || (tts.contains(&src_selected)
-                    && self.src_buffer().char_count() != 0
-                    && !loading
-                    && !playing_dest),
-        );
-        self.set_action_enabled(
-            "listen-dest",
-            failed
-                || (tts.contains(&dest_selected)
-                    && self.dest_buffer().char_count() != 0
-                    && !loading
-                    && !playing_src),
-        );
-    }
-
     fn check_switch_enabled(&self) {
         let imp = self.imp();
         let p = imp.translator.borrow();
@@ -1129,7 +976,6 @@ impl DialectWindow {
                 let buffer = window.src_buffer();
                 let mut end = buffer.end_iter();
                 buffer.insert(&mut end, &text);
-                buffer.emit_by_name::<()>("end-user-action", &[]);
             }
         });
     }
@@ -1200,7 +1046,6 @@ impl DialectWindow {
         let sensitive = char_count != 0;
         self.set_action_enabled("translation", sensitive);
         self.set_action_enabled("clear", sensitive);
-        self.check_speech_enabled();
     }
 
     fn on_dest_text_changed(&self) {
@@ -1214,7 +1059,6 @@ impl DialectWindow {
         let sensitive = self.dest_buffer().char_count() != 0;
         self.set_action_enabled("copy", sensitive);
         self.set_action_enabled("suggest", sensitive && supports_suggestions);
-        self.check_speech_enabled();
     }
 
     fn on_src_lang_changed(&self) {
@@ -1251,7 +1095,6 @@ impl DialectWindow {
             p.as_ref().map(|p| p.get_lang_name(lang)).unwrap_or_default()
         });
         self.check_switch_enabled();
-        self.check_speech_enabled();
     }
 
     fn on_dest_lang_changed(&self) {
@@ -1282,7 +1125,6 @@ impl DialectWindow {
             p.as_ref().map(|p| p.get_lang_name(lang)).unwrap_or_default()
         });
         self.check_switch_enabled();
-        self.check_speech_enabled();
     }
 
     fn pick_spell_checking_language(&self, lang_code: &str) {
@@ -1582,142 +1424,7 @@ impl DialectWindow {
         });
     }
 
-    // --- text-to-speech ----------------------------------------------------
 
-    fn on_src_listen_action(&self) {
-        if self.imp().current_speech.borrow().is_some() {
-            self.speech_reset(true);
-            return;
-        }
-        let text = Self::buffer_text(&self.src_buffer());
-        let lang = self.imp().src_lang_selector.selected();
-        self.on_speech(text, lang, "src");
-    }
-
-    fn on_dest_listen_action(&self) {
-        if self.imp().current_speech.borrow().is_some() {
-            self.speech_reset(true);
-            return;
-        }
-        let text = Self::buffer_text(&self.dest_buffer());
-        let lang = self.imp().dest_lang_selector.selected();
-        self.on_speech(text, lang, "dest");
-    }
-
-    fn on_speech(&self, text: String, lang: String, called_from: &'static str) {
-        if self.imp().speech_provider_failed.get() {
-            self.load_tts();
-            return;
-        }
-        if text.is_empty() || self.imp().tts.borrow().is_none() || self.imp().player.borrow().is_none() {
-            return;
-        }
-        let imp = self.imp();
-        imp.speech_loading.set(true);
-        *imp.current_speech.borrow_mut() = Some(OngoingSpeech {
-            text: text.clone(),
-            lang: lang.clone(),
-            called_from,
-        });
-        if called_from == "src" {
-            imp.src_speech_btn.loading();
-        } else {
-            imp.dest_speech_btn.loading();
-        }
-        self.check_speech_enabled();
-
-        let window = self.clone();
-        glib::spawn_future_local(async move {
-            let imp = window.imp();
-            let mut provider = match imp.tts.borrow_mut().take() {
-                Some(provider) => provider,
-                None => return,
-            };
-            let current = imp.current_speech.borrow().clone().unwrap_or(OngoingSpeech {
-                text,
-                lang,
-                called_from,
-            });
-            let result = provider.speech(&current.text, &current.lang).await;
-            imp.tts.replace(Some(provider));
-            match result {
-                Ok(path) => {
-                    let Some(player) = imp.player.borrow().as_ref().cloned() else { return };
-                    let uri = format!("file://{}", path.display());
-                    player.set_property("uri", uri);
-                    let _ = player.set_state(gstreamer::State::Playing);
-                    window.add_tick_callback(|window, _| window.gst_progress_timeout());
-                }
-                Err(err) => {
-                    log::error!("{err}");
-                    let request_error = matches!(err, ProviderError::Request(_));
-                    let text = if request_error {
-                        gettext("Text-to-Speech failed, check for network issues")
-                    } else {
-                        gettext("Text-to-Speech failed")
-                    };
-                    let action = if called_from == "src" {
-                        imp.src_speech_btn.error(&gettext("Text-to-Speech failed. Retry?"));
-                        Some(NotificationAction {
-                            label: gettext("Retry"),
-                            name: "win.listen-src".to_string(),
-                        })
-                    } else {
-                        imp.dest_speech_btn.error(&gettext("Text-to-Speech failed. Retry?"));
-                        Some(NotificationAction {
-                            label: gettext("Retry"),
-                            name: "win.listen-dest".to_string(),
-                        })
-                    };
-                    window.send_notification(&text, action, false, 5);
-                    window.speech_reset(false);
-                }
-            }
-        });
-    }
-
-    fn speech_reset(&self, set_ready: bool) {
-        let imp = self.imp();
-        let Some(player) = imp.player.borrow().as_ref().cloned() else { return };
-        let _ = player.set_state(gstreamer::State::Null);
-        *imp.current_speech.borrow_mut() = None;
-        imp.speech_loading.set(false);
-        self.check_speech_enabled();
-        if set_ready {
-            imp.src_speech_btn.ready();
-            imp.dest_speech_btn.ready();
-        }
-    }
-
-    fn gst_progress_timeout(&self) -> glib::ControlFlow {
-        let imp = self.imp();
-        let Some(player) = imp.player.borrow().as_ref().cloned() else {
-            return glib::ControlFlow::Break;
-        };
-        let playing = imp.current_speech.borrow().is_some()
-            && player.current_state() != gstreamer::State::Null;
-        if !playing {
-            return glib::ControlFlow::Break;
-        }
-        if let (Some(position), Some(duration)) = (
-            player.query_position::<gstreamer::ClockTime>(),
-            player.query_duration::<gstreamer::ClockTime>(),
-        ) {
-            if duration.nseconds() > 0 {
-                let fraction = position.nseconds() as f64 / duration.nseconds() as f64;
-                if imp.current_speech.borrow().as_ref().map(|s| s.called_from) == Some("src") {
-                    imp.src_speech_btn.progress(fraction);
-                } else {
-                    imp.dest_speech_btn.progress(fraction);
-                }
-                if imp.speech_loading.get() {
-                    imp.speech_loading.set(false);
-                    self.check_speech_enabled();
-                }
-            }
-        }
-        glib::ControlFlow::Continue
-    }
 }
 
 #[gtk4::template_callbacks]
@@ -1760,10 +1467,8 @@ impl imp::DialectWindow {
 
     #[template_callback(name = "_on_src_activated")]
     fn on_src_activated(view: &TextView) {
-        if !Settings::get().live_translation() {
-            if let Some(window) = Self::window_of(view.upcast_ref()) {
-                window.on_translation();
-            }
+        if let Some(window) = Self::window_of(view.upcast_ref()) {
+            window.on_translation();
         }
     }
 
@@ -1829,7 +1534,6 @@ mod tests {
     use dialect_providers::modules::strata::StrataProvider;
 
     fn test_window() -> Option<DialectWindow> {
-        let _ = gstreamer::init();
         let app = gtk4::Application::new(Some("app.drey.Dialect.Tests"), gio::ApplicationFlags::default());
         Some(DialectWindow::new(&app))
     }
@@ -1852,14 +1556,6 @@ mod tests {
         });
     }
 
-    #[test]
-    fn tts_player_and_bus_watch_are_wired() {
-        crate::test_support::with_gtk(|| {
-            let Some(window) = test_window() else { return };
-            assert!(window.imp().player.borrow().is_some());
-            assert!(window.imp().bus_watch.borrow().is_some());
-        });
-    }
 
     #[test]
     fn adding_history_does_not_double_borrow_provider() {
@@ -1884,21 +1580,6 @@ mod tests {
                 .map(|provider| provider.history().len())
                 .unwrap_or(0);
             assert_eq!(history_len, 1);
-        });
-    }
-    #[test]
-    fn speech_button_states_update_tooltips() {
-        crate::test_support::with_gtk(|| {
-            let Some(window) = test_window() else { return };
-            let button = window.imp().src_speech_btn.clone();
-            button.ready();
-            assert_eq!(button.tooltip_text().as_deref(), Some("Listen"));
-            button.loading();
-            assert_eq!(button.tooltip_text().as_deref(), Some("Loading…"));
-            button.error("failed");
-            assert_eq!(button.tooltip_text().as_deref(), Some("failed"));
-            button.progress(0.5);
-            assert_eq!(button.tooltip_text().as_deref(), Some("Cancel Audio"));
         });
     }
 

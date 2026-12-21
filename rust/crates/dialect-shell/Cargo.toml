@@ -28,7 +28,6 @@ gtk4.workspace = true
 libadwaita.workspace = true
 sourceview5.workspace = true
 libspelling.workspace = true
-gstreamer.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 log.workspace = true

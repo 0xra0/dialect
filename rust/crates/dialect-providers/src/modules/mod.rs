@@ -31,14 +31,6 @@ pub fn translators() -> BTreeMap<&'static str, Factory> {
         .collect()
 }
 
-/// `TTS`: no local TTS provider is shipped in this fork.
-pub fn tts() -> BTreeMap<&'static str, Factory> {
-    modules()
-        .into_iter()
-        .filter(|(name, factory)| has_capability(factory, Capabilities::TTS, name))
-        .collect()
-}
-
 fn has_capability(factory: &Factory, capability: Capabilities, name: &str) -> bool {
     let provider = factory();
     if provider.name() != name {
