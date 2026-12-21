@@ -11,18 +11,14 @@ bundled cloud translation providers.
 
 ## Features
 
-- **Local OpenAI-compatible translation** — configurable instance URL, optional
-  Bearer API key and model; works with Strata and any standard OpenAI
-  `/v1/models` + `/v1/chat/completions` server
-- **Rust + GTK4/libadwaita** implementation (no Python runtime)
+- Local OpenAI-compatible translation — configurable instance URL, optional Bearer API key and model; works with Strata and any standard OpenAI `/v1/models` + `/v1/chat/completions` server
+- Rust + GTK4/libadwaita implementation (no Python runtime)
 - English ↔ Ukrainian translation with automatic EN/UK detection
 - Remembers the selected source and destination languages across restarts
 - Translation history, clipboard buttons and spell checking
-- Document translation with structure preservation for text, JSON, CSV, TSV,
-  key-value, HTML, XML, SRT, DOCX, ODT and EPUB
+- Document translation with structure preservation for text, JSON, CSV, TSV, key-value, HTML, XML, SRT, DOCX, ODT and EPUB
 - Background Strata/OpenAI backend preload at startup
-- Explicit translation via Ctrl+Enter / Enter shortcut or the Translate button
-  (no live translation)
+- Explicit translation via Ctrl+Enter / Enter shortcut or the Translate button (no live translation)
 - No cloud providers, no TTS, no GNOME Shell search-provider integration
 
 ## Building
