@@ -1,5 +1,16 @@
 ### In Development
 
+### 2.6.1-rust.1
+
+- Reimplemented the application in Rust with GTK4/libadwaita
+- Added a single local Strata-first translation provider using the OpenAI-compatible API
+- Support for any OpenAI-compatible `/v1` server, optional Bearer API key and configurable model
+- Remember selected source and destination languages across restarts
+- Preserved document translation, history, clipboard actions and spell checking
+- Removed cloud translation providers, live translation, text-to-speech, GNOME Shell search provider and Flatpak packaging
+- Meson-only build and installation, including `/usr` system install
+- Updated README, screenshots and AppStream metadata
+
 ### 2.6.1
 
 - Fix search provider
