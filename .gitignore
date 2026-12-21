@@ -151,3 +151,6 @@ dmypy.json
 
 # Finder system file
 .DS_Store
+.recall/
+.remember/
+.freepi/
