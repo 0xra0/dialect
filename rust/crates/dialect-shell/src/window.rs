@@ -205,6 +205,16 @@ impl DialectWindow {
             self,
             move |_| window.save_settings()
         ));
+        self.connect_close_request(glib::clone!(
+            #[weak(rename_to = window)]
+            self,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_| {
+                window.save_settings();
+                glib::Propagation::Proceed
+            }
+        ));
 
         self.setup_actions();
         self.setup_selectors();
@@ -443,26 +453,50 @@ impl DialectWindow {
             imp.dest_lang_model.set_langs(&dest_languages, false, &|code| {
                 imp.translator.borrow().as_ref().map(|p| p.get_lang_name(code)).unwrap_or_default()
             });
-            imp.src_recent_lang_model.set_langs(&imp.src_langs.borrow(), supports_detection, &|code| {
+            let recent_src: Vec<String> = imp
+                .src_langs
+                .borrow()
+                .iter()
+                .filter(|code| code.as_str() != "auto")
+                .cloned()
+                .collect();
+            imp.src_recent_lang_model.set_langs(&recent_src, supports_detection, &|code| {
                 imp.translator.borrow().as_ref().map(|p| p.get_lang_name(code)).unwrap_or_default()
             });
             imp.dest_recent_lang_model.set_langs(&imp.dest_langs.borrow(), false, &|code| {
                 imp.translator.borrow().as_ref().map(|p| p.get_lang_name(code)).unwrap_or_default()
             });
 
+            let (selected_src, selected_dest) = {
+                let p = imp.translator.borrow();
+                let settings = p.as_ref().unwrap().settings();
+                (settings.selected_src_lang(), settings.selected_dest_lang())
+            };
+
             let saved_src = imp.src_langs.borrow().first().cloned();
-            let src_lang = saved_src
-                .filter(|code| src_languages.contains(code))
-                .or_else(|| src_languages.first().cloned())
-                .unwrap_or_default();
-            let set_auto = Settings::get().src_auto() && supports_detection;
-            imp.src_lang_selector.set_selected(if set_auto { "auto" } else { &src_lang });
+            let src_lang = if supports_detection && selected_src == "auto" {
+                "auto".to_string()
+            } else if !selected_src.is_empty() && src_languages.contains(&selected_src) {
+                selected_src
+            } else if Settings::get().src_auto() && supports_detection {
+                "auto".to_string()
+            } else {
+                saved_src
+                    .filter(|code| code != "auto" && src_languages.contains(code))
+                    .or_else(|| src_languages.first().cloned())
+                    .unwrap_or_default()
+            };
+            imp.src_lang_selector.set_selected(&src_lang);
 
             let saved_dest = imp.dest_langs.borrow().first().cloned();
-            let dest_lang = saved_dest
-                .filter(|code| dest_languages.contains(code))
-                .or_else(|| dest_languages.get(1).cloned())
-                .unwrap_or_default();
+            let dest_lang = if !selected_dest.is_empty() && dest_languages.contains(&selected_dest) {
+                selected_dest
+            } else {
+                saved_dest
+                    .filter(|code| dest_languages.contains(code))
+                    .or_else(|| dest_languages.get(1).cloned())
+                    .unwrap_or_default()
+            };
             imp.dest_lang_selector.set_selected(&dest_lang);
 
             let chars_limit = imp.translator.borrow().as_ref().unwrap().chars_limit();
@@ -893,15 +927,29 @@ impl DialectWindow {
         self.imp().src_text.set_font_size(size);
     }
 
+    fn persist_language_selection(&self) {
+        let src_list = self.imp().src_langs.borrow().clone();
+        let dest_list = self.imp().dest_langs.borrow().clone();
+        let src = self.imp().src_lang_selector.selected();
+        let dest = self.imp().dest_lang_selector.selected();
+        if let Some(provider) = self.imp().translator.borrow().as_ref() {
+            provider.set_recent_src_langs(&src_list);
+            provider.set_recent_dest_langs(&dest_list);
+            if !src.is_empty() {
+                provider.settings().set_selected_src_lang(&src);
+            }
+            if !dest.is_empty() {
+                provider.settings().set_selected_dest_lang(&dest);
+            }
+        }
+    }
+
     fn save_settings(&self) {
         if !self.is_maximized() {
             let size = self.default_size();
             Settings::get().set_window_size(size.0, size.1);
         }
-        if let Some(provider) = self.imp().translator.borrow().as_ref() {
-            provider.set_recent_src_langs(&self.imp().src_langs.borrow());
-            provider.set_recent_dest_langs(&self.imp().dest_langs.borrow());
-        }
+        self.persist_language_selection();
     }
 }
 
@@ -1086,14 +1134,26 @@ impl DialectWindow {
             let p = imp.translator.borrow();
             p.as_ref().unwrap().src_languages().to_vec()
         };
-        if src_languages.contains(&code) {
+        if code == "auto" && provider.1 && !Settings::get().src_auto() {
+            remember_lang(&mut imp.src_langs.borrow_mut(), "auto", 4);
+        } else if src_languages.contains(&code) {
             remember_lang(&mut imp.src_langs.borrow_mut(), &code, 4);
         }
-        self.pick_spell_checking_language(&code);
-        imp.src_recent_lang_model.set_langs(&imp.src_langs.borrow(), provider.1, &|lang| {
+        let recent_src: Vec<String> = imp
+            .src_langs
+            .borrow()
+            .iter()
+            .filter(|lang| lang.as_str() != "auto")
+            .cloned()
+            .collect();
+        imp.src_recent_lang_model.set_langs(&recent_src, provider.1, &|lang| {
             let p = imp.translator.borrow();
             p.as_ref().map(|p| p.get_lang_name(lang)).unwrap_or_default()
         });
+        self.persist_language_selection();
+        if code != "auto" {
+            self.pick_spell_checking_language(&code);
+        }
         self.check_switch_enabled();
     }
 
@@ -1124,6 +1184,7 @@ impl DialectWindow {
             let p = imp.translator.borrow();
             p.as_ref().map(|p| p.get_lang_name(lang)).unwrap_or_default()
         });
+        self.persist_language_selection();
         self.check_switch_enabled();
     }
 

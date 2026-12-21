@@ -73,6 +73,14 @@
         <summary>Enable model thinking</summary>
         <description>Allow providers that support reasoning controls to use thinking mode.</description>
     </key>
+    <key type="s" name="src-lang">
+        <default>""</default>
+        <summary>Last selected source language</summary>
+    </key>
+    <key type="s" name="dest-lang">
+        <default>""</default>
+        <summary>Last selected destination language</summary>
+    </key>
   </schema>
 
 </schemalist>

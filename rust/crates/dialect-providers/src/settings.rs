@@ -173,6 +173,24 @@ impl ProviderSettings {
         let _ = self.settings.set_strv("src-langs", langs);
     }
 
+    /// Last explicitly selected source language (may be `"auto"`).
+    pub fn selected_src_lang(&self) -> String {
+        self.settings.string("src-lang").to_string()
+    }
+
+    pub fn set_selected_src_lang(&self, lang: &str) {
+        let _ = self.settings.set_string("src-lang", lang);
+    }
+
+    /// Last explicitly selected destination language.
+    pub fn selected_dest_lang(&self) -> String {
+        self.settings.string("dest-lang").to_string()
+    }
+
+    pub fn set_selected_dest_lang(&self, lang: &str) {
+        let _ = self.settings.set_string("dest-lang", lang);
+    }
+
     pub fn dest_langs(&self) -> Vec<String> {
         let langs: Vec<String> = self.settings.strv("dest-langs").iter().map(|s| s.to_string()).collect();
         if langs.is_empty() {

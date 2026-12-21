@@ -88,6 +88,18 @@ symbolic icons).
   (auto/light/dark).
 - Locale test with compiled Ukrainian catalogs verified `gettext`/`pgettext`.
 
+## Remember selected languages
+
+- Added per-provider `src-lang` / `dest-lang` GSettings keys for the exact
+  selected language (including `auto`).
+- The window persists selections immediately on language changes and also on
+  `close-request` / `unrealize`; it restores the saved pair on startup, falling
+  back to `Default to Auto` / recent languages on first run.
+- Recent-language lists remain in `src-langs` / `dest-langs` for the dropdown.
+- Verified on Xvfb + real Strata: selecting source Ukrainian (dest auto-switched
+  to English), quitting, and relaunching restored `uk → en`; translating
+  `Привіт` produced `Hi` without touching the selectors.
+
 ## Remaining / environment-specific checks
 
 1. API character-usage bar (`api_char_usage`) is implemented but was not
