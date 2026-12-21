@@ -25,7 +25,6 @@ libadwaita.workspace = true
 sourceview5.workspace = true
 libspelling.workspace = true
 serde_json.workspace = true
-thiserror.workspace = true
 log.workspace = true
 libc.workspace = true
 fancy-regex.workspace = true

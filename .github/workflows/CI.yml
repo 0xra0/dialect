@@ -23,7 +23,7 @@ jobs:
         pacman -Syu --noconfirm --needed \
           base-devel git meson ninja blueprint-compiler cargo rust \
           gtk4 libadwaita gtksourceview5 libspelling libsecret libsoup3 \
-          gstreamer gettext appstream desktop-file-utils
+          gettext appstream desktop-file-utils
     - name: Configure and build with Meson
       run: |
         meson setup builddir --prefix=/usr/local

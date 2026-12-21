@@ -26,15 +26,11 @@ soup3 = "0.9"
 
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
-thiserror = "2"
 log = "0.4"
 libc = "0.2"
-tokio = { version = "1", features = ["rt", "macros", "time"] }
 fancy-regex = "0.17"
 zip = "9"
 xmltree = "0.12"
 markup5ever_rcdom = "0.40"
 html5ever = "0.40"
 csv = "1"
-encoding_rs = "0.8"
-quick-xml = "0.37"

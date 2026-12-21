@@ -30,7 +30,7 @@ fn secrets_schema() -> secret::Schema {
 /// `ProviderSettings` from the Python app.
 pub struct ProviderSettings {
     pub name: String,
-    settings: gio::Settings,
+    settings: std::sync::OnceLock<gio::Settings>,
     defaults: ProviderDefaults,
     api_key: RefCell<Option<String>>,
 }
@@ -38,20 +38,25 @@ pub struct ProviderSettings {
 impl ProviderSettings {
     /// Equivalent of `ProviderSettings(name, defaults)`.
     pub fn new(name: &str, defaults: ProviderDefaults) -> Self {
-        let settings = gio::Settings::with_path(
-            &format!("{APP_ID}.translator"),
-            &format!("/app/drey/Dialect/translators/{name}/"),
-        );
         Self {
             name: name.to_string(),
-            settings,
+            settings: std::sync::OnceLock::new(),
             defaults,
             api_key: RefCell::new(None),
         }
     }
 
+    fn settings(&self) -> &gio::Settings {
+        self.settings.get_or_init(|| {
+            gio::Settings::with_path(
+                &format!("{APP_ID}.translator"),
+                &format!("/app/drey/Dialect/translators/{}/", self.name),
+            )
+        })
+    }
+
     pub fn gio(&self) -> &gio::Settings {
-        &self.settings
+        self.settings()
     }
 
     /// Provider defaults, used by the preferences page to compare against
@@ -66,7 +71,7 @@ impl ProviderSettings {
 
     /// `instance_url` property: empty value falls back to the provider default.
     pub fn instance_url(&self) -> String {
-        let value = self.settings.string("instance-url").to_string();
+        let value = self.settings().string("instance-url").to_string();
         if value.is_empty() {
             self.defaults.instance_url.clone()
         } else {
@@ -75,7 +80,7 @@ impl ProviderSettings {
     }
 
     pub fn set_instance_url(&self, url: &str) {
-        let _ = self.settings.set_string("instance-url", url);
+        let _ = self.settings().set_string("instance-url", url);
     }
 
     /// `api_key` property, including the GSettings → keyring migration.
@@ -85,10 +90,10 @@ impl ProviderSettings {
         }
 
         // Old installs may still have the key in GSettings; migrate it once.
-        let legacy = self.settings.string("api-key").to_string();
+        let legacy = self.settings().string("api-key").to_string();
         if !legacy.is_empty() {
             self.set_api_key(&legacy);
-            let _ = self.settings.set_string("api-key", "");
+            let _ = self.settings().set_string("api-key", "");
             return legacy;
         }
 
@@ -132,7 +137,7 @@ impl ProviderSettings {
         // The Python code fakes a `changed::api-key` emission so the UI
         // reloads; that is done by the caller in Rust since providers hold a
         // plain settings object.
-        self.settings.emit_by_name_with_details::<()>(
+        self.settings().emit_by_name_with_details::<()>(
             "changed",
             glib::Quark::from_str("api-key"),
             &[&"api-key"],
@@ -140,7 +145,7 @@ impl ProviderSettings {
     }
 
     pub fn model(&self) -> String {
-        let value = self.settings.string("model").to_string();
+        let value = self.settings().string("model").to_string();
         if value.is_empty() {
             self.defaults.model.clone()
         } else {
@@ -149,19 +154,19 @@ impl ProviderSettings {
     }
 
     pub fn set_model(&self, model: &str) {
-        let _ = self.settings.set_string("model", model);
+        let _ = self.settings().set_string("model", model);
     }
 
     pub fn thinking(&self) -> bool {
-        self.settings.boolean("thinking")
+        self.settings().boolean("thinking")
     }
 
     pub fn set_thinking(&self, enabled: bool) {
-        let _ = self.settings.set_boolean("thinking", enabled);
+        let _ = self.settings().set_boolean("thinking", enabled);
     }
 
     pub fn src_langs(&self) -> Vec<String> {
-        let langs: Vec<String> = self.settings.strv("src-langs").iter().map(|s| s.to_string()).collect();
+        let langs: Vec<String> = self.settings().strv("src-langs").iter().map(|s| s.to_string()).collect();
         if langs.is_empty() {
             self.defaults.src_langs.clone()
         } else {
@@ -170,29 +175,29 @@ impl ProviderSettings {
     }
 
     pub fn set_src_langs(&self, langs: &[String]) {
-        let _ = self.settings.set_strv("src-langs", langs);
+        let _ = self.settings().set_strv("src-langs", langs);
     }
 
     /// Last explicitly selected source language (may be `"auto"`).
     pub fn selected_src_lang(&self) -> String {
-        self.settings.string("src-lang").to_string()
+        self.settings().string("src-lang").to_string()
     }
 
     pub fn set_selected_src_lang(&self, lang: &str) {
-        let _ = self.settings.set_string("src-lang", lang);
+        let _ = self.settings().set_string("src-lang", lang);
     }
 
     /// Last explicitly selected destination language.
     pub fn selected_dest_lang(&self) -> String {
-        self.settings.string("dest-lang").to_string()
+        self.settings().string("dest-lang").to_string()
     }
 
     pub fn set_selected_dest_lang(&self, lang: &str) {
-        let _ = self.settings.set_string("dest-lang", lang);
+        let _ = self.settings().set_string("dest-lang", lang);
     }
 
     pub fn dest_langs(&self) -> Vec<String> {
-        let langs: Vec<String> = self.settings.strv("dest-langs").iter().map(|s| s.to_string()).collect();
+        let langs: Vec<String> = self.settings().strv("dest-langs").iter().map(|s| s.to_string()).collect();
         if langs.is_empty() {
             self.defaults.dest_langs.clone()
         } else {
@@ -201,6 +206,6 @@ impl ProviderSettings {
     }
 
     pub fn set_dest_langs(&self, langs: &[String]) {
-        let _ = self.settings.set_strv("dest-langs", langs);
+        let _ = self.settings().set_strv("dest-langs", langs);
     }
 }

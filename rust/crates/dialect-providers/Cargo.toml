@@ -11,7 +11,6 @@ gio.workspace = true
 soup3.workspace = true
 libsecret.workspace = true
 serde_json.workspace = true
-thiserror.workspace = true
 log.workspace = true
 
 [dev-dependencies]
